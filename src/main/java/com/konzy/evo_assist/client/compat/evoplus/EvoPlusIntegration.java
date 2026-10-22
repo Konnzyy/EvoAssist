@@ -1,7 +1,3 @@
-/*
- * Modified for EvoAssist by Konnzyy in 2026.
- * Licensed under the Apache License 2.0.
- */
 package com.konzy.evo_assist.client.compat.evoplus;
 
 import static com.konzy.evo_assist.client.util.Texts.tr;
@@ -18,12 +14,12 @@ import com.konzy.evo_assist.client.features.fishing.FishingInventory;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals.Type;
 import com.konzy.evo_assist.client.features.mine.MiningGoals;
-import com.konzy.evo_assist.client.features.mine.blockPH.BlockProfitPerHour;
+import com.konzy.evo_assist.client.features.mine.MiningTracker;
 import com.konzy.evo_assist.client.features.rewards.RewardMessageParser;
 import com.konzy.evo_assist.client.features.rewards.RewardStatistics;
 import com.konzy.evo_assist.client.util.GoalAmount;
-import com.konzy.evo_assist.client.util.MoneyUtils;
-import com.konzy.evo_assist.client.util.TimeUtils;
+import com.konzy.evo_assist.client.util.NumberFormats;
+import com.konzy.evo_assist.client.util.TimeFormat;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.time.Duration;
@@ -31,10 +27,6 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.input.MouseButtonEvent;
-import com.konzy.evo_assist.client.chat.ChatPrefix;
-import java.util.function.Consumer;
 import org.slf4j.LoggerFactory;
 import ru.dargen.evoplus.api.EvoPlusApi;
 import ru.dargen.evoplus.api.addon.Addon;
@@ -43,12 +35,9 @@ import ru.dargen.evoplus.api.data.Notification;
 import ru.dargen.evoplus.api.setting.AddonSettings;
 import ru.dargen.evoplus.api.setting.SettingContainer;
 
-/** EvoPlus owns widget visibility, layout, scaling and notification delivery. */
 public final class EvoPlusIntegration implements EvoPlusAddon {
     private static AddonSettings settings;
-    private static EvoPlusChatTabs chatTabs;
     private static boolean widgetMigrationNeedsSave;
-    private static boolean lastChatVisibility;
 
     @Override
     public void onInitialize(Addon addon) {
@@ -64,21 +53,11 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         }
         new EvoPlusSettings(addon).register();
         LoggerFactory.getLogger("EvoAssist").info(
-                "Registered 14 EvoAssist widgets in EvoPlus; initialized disabled visibility: {}", initializeVisibility);
+                "Registered 13 EvoAssist widgets in EvoPlus; initialized disabled visibility: {}", initializeVisibility);
     }
 
     public static void openWidgetSettings() {
         if (settings != null) settings.open();
-    }
-
-    public static boolean chatTabsEnabled() { return chatTabs != null && chatTabs.isEnabled(); }
-
-    public static void invalidateChatHitArea() {
-        if (chatTabs != null) chatTabs.invalidateHitArea();
-    }
-
-    public static boolean clickChatTabs(ChatScreen screen, MouseButtonEvent event, Consumer<ChatPrefix> onPrefix) {
-        return chatTabs != null && chatTabs.mouseClicked(screen, event, onPrefix);
     }
 
     public static void savePendingWidgetMigration() {
@@ -86,14 +65,6 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         ConfigVisual.widgetsInitializedForEvoPlus = true;
         EvoAssistClient.configurator.saveConfig(Config.class);
         widgetMigrationNeedsSave = false;
-    }
-
-    public static void syncChatVisibility() {
-        boolean visible = chatTabsEnabled();
-        if (visible == lastChatVisibility) return;
-        lastChatVisibility = visible;
-        invalidateChatHitArea();
-        Minecraft.getInstance().gui.hud.getChat().rescaleChat();
     }
 
     public static void notifyGoal(String message, boolean clan) {
@@ -143,9 +114,7 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         widget(fishing, "fishing_goal", "fishingGoalWidget", initializeVisibility,
                 () -> inWorld() && FishingInventory.goals().connected() && FishingInventory.goals().ready()
                         && FishingInventory.goals().goal() != null, EvoPlusIntegration::fishingContent);
-        // Keep the persisted category ID so moving chat into Interface preserves widget geometry.
-        var chat = settings.category("chat", "evoassist.page.interface.title");
-        chatTabs = new EvoPlusChatTabs(chat, initializeVisibility, false);
+
     }
 
     private static void widget(SettingContainer category, String id, String key, boolean initializeVisibility,
@@ -182,18 +151,26 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         return new EvoPlusWidget.Content("minecraft:textures/" + texture + ".png", size, List.of(lines));
     }
 
+    private static String resources(long blocks, long money, long shards) {
+        String[] colors = {"§b", "§a", "§d"};
+        String[] icons = {"\uE127", "\uE135", "\uE365"};
+        long[] amounts = {blocks, money, shards};
+        var parts = new java.util.ArrayList<String>();
+        for (int i = 0; i < amounts.length; i++)
+            parts.add(colors[i] + NumberFormats.compact(amounts[i]) + "§f" + icons[i]);
+        return String.join(" / ", parts);
+    }
+
     private static String mined(long blocks, long money, long shards) {
-        return tr("evoassist.hud.mined") + "§b" + MoneyUtils.convertTo(blocks) + "§f\uE127 / §a"
-                + MoneyUtils.convertTo(money) + "§f\uE135 / §d" + MoneyUtils.convertTo(shards) + "§f\uE365";
+        return tr("evoassist.hud.mined") + resources(blocks, money, shards);
     }
 
     private static EvoPlusWidget.Content miningContent() {
-        var counter = BlockProfitPerHour.getInstance();
+        var counter = MiningTracker.getInstance();
         return content("item/netherite_pickaxe", 28,
-                tr("evoassist.hud.time") + TimeUtils.asTextTime(counter == null ? 0 : counter.uptime),
-                tr("evoassist.hud.perHour") + "§b" + MoneyUtils.convertTo(counter == null ? 0 : counter.BlocksPerHour)
-                        + "§f\uE127 / §a" + MoneyUtils.convertTo(counter == null ? 0 : counter.MoneyPerHour)
-                        + "§f\uE135 / §d" + MoneyUtils.convertTo(counter == null ? 0 : counter.ShardsPerHour) + "§f\uE365",
+                tr("evoassist.hud.time") + TimeFormat.duration(counter == null ? 0 : counter.uptime),
+                tr("evoassist.hud.perHour") + resources(counter == null ? 0 : counter.BlocksPerHour,
+                        counter == null ? 0 : counter.MoneyPerHour, counter == null ? 0 : counter.ShardsPerHour),
                 mined(counter == null ? 0 : counter.totalBrokenBlocks, counter == null ? 0 : counter.totalMoney,
                         counter == null ? 0 : counter.totalShards));
     }
@@ -239,12 +216,12 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         String complete = goal.complete ? " §a✓" : "";
         if (blocks) return content("item/netherite_pickaxe", 20,
                 tr("evoassist.hud.blocks") + "§b" + goal.blocks + "§f / " + (goal.active() ? goal.target() : 10_000) + complete,
-                tr("evoassist.hud.time") + TimeUtils.asTextTime(goal.activeMillis),
-                tr("evoassist.hud.mined") + "§a" + MoneyUtils.convertTo(goal.money)
-                        + "§f\uE135 / §d" + MoneyUtils.convertTo(goal.shards) + "§f\uE365");
+                tr("evoassist.hud.time") + TimeFormat.duration(goal.activeMillis),
+                tr("evoassist.hud.mined") + "§a" + NumberFormats.compact(goal.money)
+                        + "§f\uE135 / §d" + NumberFormats.compact(goal.shards) + "§f\uE365");
         return content("item/netherite_pickaxe", 20,
-                tr("evoassist.hud.time") + TimeUtils.asTextTime(goal.activeMillis) + " / "
-                        + TimeUtils.asTextTime((goal.active() ? goal.target() : 60) * 60_000L) + complete,
+                tr("evoassist.hud.time") + TimeFormat.duration(goal.activeMillis) + " / "
+                        + TimeFormat.duration((goal.active() ? goal.target() : 60) * 60_000L) + complete,
                 mined(goal.blocks, goal.money, goal.shards));
     }
 
@@ -277,7 +254,7 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         if (type.clan) return content(texture, 12, progress);
         String secondary = type == Type.MONEY ? "§d" + GoalAmount.format(BigDecimal.valueOf(goal.shards)) + "§f\uE365"
                 : "§a" + GoalAmount.format(goal.money) + "§f\uE135";
-        return content(texture, 20, progress, tr("evoassist.hud.time") + TimeUtils.asTextTime(goal.activeMillis),
+        return content(texture, 20, progress, tr("evoassist.hud.time") + TimeFormat.duration(goal.activeMillis),
                 tr("evoassist.hud.mined") + "§b" + GoalAmount.format(BigDecimal.valueOf(goal.blocks)) + "§f\uE127 / " + secondary);
     }
 

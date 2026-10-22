@@ -7,7 +7,6 @@ import ru.dargen.evoplus.api.ui.Align;
 import ru.dargen.evoplus.api.ui.Ui;
 import ru.dargen.evoplus.api.ui.UiContainer;
 
-/** An inline goal input with a reset icon that remains visible at the default value. */
 public final class GoalTargetControl {
     private GoalTargetControl() {}
 

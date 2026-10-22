@@ -26,46 +26,46 @@ public final class MiningStatisticsChecks {
         stats.record(10, 1000, 2);
         stats.activeSecond();
         check(stats.rates().blocks() == 36_000 && stats.rates().money() == 3_600_000
-                && stats.rates().shards() == 7200, "Initial estimate works without waiting five minutes or dividing by zero");
+                && stats.rates().shards() == 7200, "Initial estimate works without waiting fifteen minutes or dividing by zero");
         now.set(12_000);
         check(stats.rates().blocks() == 18_000, "Initial denominator includes elapsed idle time");
         stats.record(10, 1000, 2);
         now.set(70_000);
         check(stats.rates().blocks() == 1200 && stats.rates().money() == 120_000
                 && stats.rates().shards() == 240, "Estimate includes one minute of wall time");
-        now.set(310_000);
-        check(stats.rates().blocks() == 120 && stats.rates().shards() == 24, "Expire only earnings older than five minutes");
-        now.set(312_000);
+        now.set(910_000);
+        check(stats.rates().blocks() == 40 && stats.rates().shards() == 8, "Expire only earnings older than fifteen minutes");
+        now.set(912_000);
         check(stats.rates().blocks() == 0 && stats.rates().money() == 0 && stats.rates().shards() == 0,
-                "Idle rates reach zero after five minutes");
+                "Idle rates reach zero after fifteen minutes");
         check(stats.current().blocks == 20 && stats.current().money == 2000
                 && stats.current().shards == 4 && stats.current().activeMillis == 1000, "Aging rates never changes totals or active time");
 
         stats.reset();
-        for (int second = 0; second <= 300; second++) {
+        for (int second = 0; second <= 900; second++) {
             now.set(400_000 + second * 1000L);
             stats.record(1, 100, 1);
             stats.activeSecond();
         }
         check(stats.rates().blocks() == 3600 && stats.rates().money() == 360_000 && stats.rates().shards() == 3600,
-                "Steady five-minute rate ignores old events");
-        now.set(850_000);
+                "Steady fifteen-minute rate ignores old events");
+        now.set(1_750_000);
         check(stats.rates().blocks() == 1800 && stats.rates().money() == 180_000 && stats.rates().shards() == 1800,
                 "Steady rate falls by half after half a window idle");
-        now.set(1_000_000);
+        now.set(2_200_000);
         check(stats.rates().blocks() == 0, "Steady rate reaches zero after a full idle window");
-        check(stats.current().blocks == 301 && stats.current().activeMillis == 301_000, "Active time is independent of rolling window");
+        check(stats.current().blocks == 901 && stats.current().activeMillis == 901_000, "Active time is independent of rolling window");
 
         stats.reset();
-        now.set(1_100_000);
+        now.set(2_300_000);
         stats.record(10, 500, 3);
         stats.activeSecond();
-        now.set(1_110_000);
+        now.set(2_310_000);
         stats.disconnect();
         stats.record(100, 100, 100);
         stats.activeSecond();
         check(stats.current().blocks == 10 && stats.current().activeMillis == 1000, "Disconnected events do not change totals");
-        now.set(1_120_000);
+        now.set(2_320_000);
         stats.connect("play.example.com");
         check(stats.current().blocks == 10 && stats.current().money == 500 && stats.current().shards == 3,
                 "Same server restores totals across reconnect and normalizes the default port");

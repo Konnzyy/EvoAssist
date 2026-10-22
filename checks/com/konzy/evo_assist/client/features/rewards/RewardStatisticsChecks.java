@@ -26,6 +26,9 @@ public final class RewardStatisticsChecks {
         parsed("+ 4 адских жетонов", INFERNAL_TOKENS, "4");
         parsed("+ 1 энд жетон", END_TOKENS, "1");
         parsed("+ 2 энд жетона", END_TOKENS, "2");
+        parsed("+ 1 эндер жетон", END_TOKENS, "1");
+        parsed("§7+ §d4 эндер жетона", END_TOKENS, "4");
+        parsed("+ 5 эндер жетонов", END_TOKENS, "5");
         parsed("+ 5 энд жетонов", END_TOKENS, "5");
         parsed("+ 38 очков клана", CLAN_POINTS, "38");
         parsed("+ 4 опыта клана", CLAN_EXPERIENCE, "4");
@@ -46,8 +49,8 @@ public final class RewardStatisticsChecks {
         }
         check(RewardMessageParser.compactMoney(new BigDecimal("5230000000000000")).equals("5.23Q"), "Q formatting");
         check(RewardMessageParser.compactMoney(new BigDecimal("2150000")).equals("2.15M"), "two decimals");
-        check(RewardMessageParser.compactMoney(new BigDecimal("1000")).equals("1K"), "no trailing zero");
-        check(RewardMessageParser.compactMoney(new BigDecimal("999999")).equals("1M"), "rounded boundary");
+        check(RewardMessageParser.compactMoney(new BigDecimal("1000")).equals("1.00K"), "two trailing decimals");
+        check(RewardMessageParser.compactMoney(new BigDecimal("999999")).equals("1.00M"), "rounded boundary");
         Path directory = Files.createDirectories(Path.of(args[0]));
         Path file = Files.createTempFile(directory, "reward-check-", ".properties");
         var stats = new RewardStatistics(file, error -> { throw new AssertionError(error); });

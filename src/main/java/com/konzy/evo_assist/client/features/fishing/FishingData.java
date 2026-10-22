@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-/** Server fish values and per-level pet costs supplied with the mod. */
 public final class FishingData {
     public static final int MAX_LEVEL = 21;
     public enum World {
@@ -95,6 +94,37 @@ public final class FishingData {
             throw new IllegalArgumentException("Invalid pet progress or target level");
         // The selected target uses its own threshold, minus the pet's entered progress.
         return nextLevelExperience(rarity, targetLevel - 1) - currentExperience;
+    }
+
+    /** Each world's first pet level starts a fresh experience scale. */
+    public static long minimumExperience(World world, Rarity rarity, int currentLevel) {
+        checkLevel(world, currentLevel);
+        return currentLevel == world.firstLevel() ? 0 : nextLevelExperience(rarity, currentLevel - 1);
+    }
+
+    public static long maximumExperience(World world, Rarity rarity, int currentLevel) {
+        checkLevel(world, currentLevel);
+        return nextLevelExperience(rarity, currentLevel) - 1;
+    }
+
+    public static long clampExperience(World world, Rarity rarity, int currentLevel, long experience) {
+        return Math.clamp(experience, minimumExperience(world, rarity, currentLevel),
+                maximumExperience(world, rarity, currentLevel));
+    }
+
+    public static long requiredExperience(World world, Rarity rarity, int currentLevel, int targetLevel, long experience) {
+        checkLevel(world, currentLevel);
+        if (targetLevel <= currentLevel || targetLevel > world.maxLevel()
+                || experience < minimumExperience(world, rarity, currentLevel)
+                || experience > maximumExperience(world, rarity, currentLevel))
+            throw new IllegalArgumentException("Invalid pet level or experience");
+        return nextLevelExperience(rarity, targetLevel - 1) - experience;
+    }
+
+    private static void checkLevel(World world, int level) {
+        Objects.requireNonNull(world);
+        if (level < world.firstLevel() || level >= world.maxLevel())
+            throw new IllegalArgumentException("Pet level is outside the selected world");
     }
 
     /** Name matching intentionally supports the server's Russian item names. */

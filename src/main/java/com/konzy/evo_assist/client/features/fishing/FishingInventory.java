@@ -13,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 
-/** Reads server-supplied item names and lore without requiring an open inventory or tooltip. */
 public final class FishingInventory {
     private static FishingGoals goals;
     private static int ticks;

@@ -11,12 +11,6 @@ base {
 }
 
 
-fabricApi {
-    configureDataGeneration {
-        client = true
-    }
-}
-
 repositories {
     maven { url = "https://jitpack.io"; content { includeGroup "com.github.evo-plus" } }
     maven { url = "https://api.modrinth.com/maven"; content { includeGroup "maven.modrinth" } }
@@ -144,14 +138,6 @@ tasks.register('checkAdditionalGoals', JavaExec) {
 
 tasks.named('check') { dependsOn 'checkAdditionalGoals' }
 
-tasks.register('checkChatTabsLayout', JavaExec) {
-    dependsOn compileRewardChecks
-    classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
-    mainClass = 'com.konzy.evo_assist.client.chat.ChatTabsLayoutChecks'
-}
-
-tasks.named('check') { dependsOn 'checkChatTabsLayout' }
-
 tasks.register('checkLocalization', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
@@ -184,16 +170,14 @@ jar {
     from("LICENSE.txt") {
         rename { "${it}_${project.archives_base_name}" }
     }
-    from("LICENSE-APACHE-2.0.txt")
-    from("THIRD-PARTY-NOTICES.md")
+    from("licenses") { into "licenses" }
 }
 
 tasks.named('sourcesJar') {
     from("LICENSE.txt") {
         rename { "${it}_${project.archives_base_name}" }
     }
-    from("LICENSE-APACHE-2.0.txt")
-    from("THIRD-PARTY-NOTICES.md")
+    from("licenses") { into "licenses" }
 }
 
 // configure the maven publication
@@ -246,3 +230,15 @@ tasks.register('checkFishing', JavaExec) {
 }
 
 tasks.named('check') { dependsOn 'checkFishing' }
+
+tasks.register('checkFishingControls', JavaExec) {
+    dependsOn compileRewardChecks
+    classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory }, configurations.compileClasspath)
+    mainClass = 'com.konzy.evo_assist.client.compat.evoplus.FishingControlsChecks'
+}
+tasks.register('checkMiningIncome', JavaExec) {
+    dependsOn compileRewardChecks
+    classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
+    mainClass = 'com.konzy.evo_assist.client.features.mine.MiningIncomeChecks'
+}
+tasks.named('check') { dependsOn 'checkFishingControls', 'checkMiningIncome' }

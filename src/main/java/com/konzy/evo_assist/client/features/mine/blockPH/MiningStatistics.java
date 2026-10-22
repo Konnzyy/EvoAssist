@@ -17,9 +17,8 @@ import java.util.Properties;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
-/** Persistent totals by server, with a separate rolling estimate of recent mining speed. */
 public final class MiningStatistics {
-    private static final long WINDOW_MS = 300_000;
+    private static final long WINDOW_MS = 900_000;
     private static final long SAVE_INTERVAL_MS = 5_000;
 
     public static final class Totals {
@@ -127,8 +126,12 @@ public final class MiningStatistics {
     }
 
     public void activeSecond() {
-        if (!connected) return;
-        current().activeMillis = add(current().activeMillis, 1000);
+        activeMillis(1000);
+    }
+
+    public void activeMillis(long millis) {
+        if (!connected || millis <= 0) return;
+        current().activeMillis = add(current().activeMillis, millis);
         dirty = true;
     }
 

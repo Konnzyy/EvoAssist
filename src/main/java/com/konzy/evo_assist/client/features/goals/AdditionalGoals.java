@@ -224,9 +224,12 @@ public final class AdditionalGoals {
         savePeriodically();
     }
 
-    public void activeSecond() {
+    public void activeSecond() { activeMillis(1000); }
+
+    public void activeMillis(long millis) {
+        if (millis <= 0) return;
         syncTargets();
-        for (Goal goal : mining.values()) if (goal.running()) goal.activeMillis += 1000;
+        for (Goal goal : mining.values()) if (goal.running()) goal.activeMillis += millis;
         savePeriodically();
     }
 

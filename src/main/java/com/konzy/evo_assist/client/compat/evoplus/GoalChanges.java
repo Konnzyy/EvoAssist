@@ -10,7 +10,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
-/** Editing a field must not reset a running goal on each keystroke. */
 public final class GoalChanges {
     private record Target(Supplier<String> get, Consumer<String> set, UnaryOperator<String> normalize,
                           Predicate<String> resetsProgress) {}

@@ -1,7 +1,3 @@
-/*
- * Modified for EvoAssist by Konnzyy in 2026.
- * Licensed under the Apache License 2.0.
- */
 package com.konzy.evo_assist.client.compat.evoplus;
 
 import java.util.List;
@@ -12,7 +8,6 @@ import ru.dargen.evoplus.api.render.WidgetRenderer;
 import ru.dargen.evoplus.api.setting.SettingContainer;
 import ru.dargen.evoplus.api.setting.type.WidgetElement;
 
-/** Draws the entire widget in EvoPlus coordinates, including its icon. */
 public final class EvoPlusWidget implements WidgetRenderer {
     public record Content(String texture, int iconSize, List<String> lines) {
         public Content { lines = List.copyOf(lines); }

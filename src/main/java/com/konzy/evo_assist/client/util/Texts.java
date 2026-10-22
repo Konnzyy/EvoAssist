@@ -8,7 +8,6 @@ import java.util.Objects;
 import java.util.Properties;
 import java.util.function.BiFunction;
 
-/** Uses Minecraft's current language at display time, with an English fallback for standalone tools. */
 public final class Texts {
     private static final Properties ENGLISH = loadEnglish();
     private static volatile BiFunction<String, Object[], String> translator = Texts::english;

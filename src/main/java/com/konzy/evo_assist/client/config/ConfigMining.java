@@ -1,82 +1,38 @@
-/*
- * Modified for EvoAssist by Konnzyy in 2026.
- * Licensed under the Apache License 2.0.
- */
 package com.konzy.evo_assist.client.config;
 
-import static com.konzy.evo_assist.client.util.Texts.tr;
-import com.konzy.evo_assist.client.features.mine.blockPH.BlockProfitPerHour;
-import com.teamresourceful.resourcefulconfig.api.annotations.*;
+import com.konzy.evo_assist.client.features.mine.IncomeSource;
+import com.teamresourceful.resourcefulconfig.api.annotations.Category;
+import com.teamresourceful.resourcefulconfig.api.annotations.ConfigEntry;
+import com.teamresourceful.resourcefulconfig.api.annotations.ConfigOption;
+import java.util.Arrays;
 
 @Category("Шахта")
-public class ConfigMining {
-
-    @ConfigOption.Hidden
-    @ConfigEntry(
-            id = "bphWidgetToggle",
-            translation = "evoassist.ui.miningWidget.title"
-    )
-    public static boolean bphWidgetToggle = false;
-
-
-    @ConfigEntry(
-            id = "bphWidgetAllowed",
-            translation = "evoassist.ui.allowed.title"
-    )
-    @ConfigOption.Select("Выбрать")
-    public static bphAllowEnum[] bphWidgetAllowed = bphAllowEnum.values();
-
-    public enum bphAllowEnum {
-        BLOCKS, BARRELS, RUNES, BOMBS, PETS, WANDS, MULTITOOL;
-
-        @Override
-        public String toString() {
-            return switch (this) {
-                case BLOCKS -> tr("evoassist.ui.blocks");
-                case BARRELS -> tr("evoassist.ui.barrels");
-                case RUNES -> tr("evoassist.ui.runes");
-                case BOMBS -> tr("evoassist.ui.bombs");
-                case PETS -> tr("evoassist.ui.pets");
-                case WANDS -> tr("evoassist.ui.wands");
-                case MULTITOOL -> tr("evoassist.ui.multitool");
-            };
-        }
-
+public final class ConfigMining {
+    @ConfigEntry(id = "bphWidgetAllowed", translation = "evoassist.ui.allowed.title")
+    public static IncomeSource[] incomeSources = IncomeSource.values();
+    public static boolean includes(IncomeSource source) {
+        return incomeSources != null && Arrays.asList(incomeSources).contains(source);
     }
-
-
-
-    @ConfigButton(text = "Сбросить", title = "Сбросить виджет")
-    public static final Runnable bphWidgetReset = () -> {
-        BlockProfitPerHour.getInstance().reset();
-    };
-
     @ConfigEntry(id = "blockGoalTarget", translation = "evoassist.ui.blockGoal.title")
-    public static int blockGoalTarget = 0;
-
+    public static int blockGoalTarget;
     @ConfigEntry(id = "timeGoalMinutes", translation = "evoassist.ui.timeGoal.title")
-    public static int timeGoalMinutes = 0;
-
+    public static int timeGoalMinutes;
     @ConfigOption.Hidden
-    @ConfigEntry(id = "blockGoalWidgetEnabled", translation = "evoassist.ui.blockGoalWidget.title")
+    @ConfigEntry(id = "blockGoalWidgetEnabled")
     public static boolean blockGoalWidgetEnabled = true;
-
     @ConfigOption.Hidden
-    @ConfigEntry(id = "timeGoalWidgetEnabled", translation = "evoassist.ui.timeGoalWidget.title")
+    @ConfigEntry(id = "timeGoalWidgetEnabled")
     public static boolean timeGoalWidgetEnabled = true;
-
     @ConfigEntry(id = "moneyGoalTarget", translation = "evoassist.ui.moneyGoal.title")
     public static String moneyGoalTarget = "0";
     @ConfigEntry(id = "shardGoalTarget", translation = "evoassist.ui.shardGoal.title")
     public static String shardGoalTarget = "0";
     @ConfigOption.Hidden
-    @ConfigEntry(id = "moneyGoalWidgetEnabled", translation = "evoassist.ui.moneyGoalWidget.title")
+    @ConfigEntry(id = "moneyGoalWidgetEnabled")
     public static boolean moneyGoalWidgetEnabled = true;
     @ConfigOption.Hidden
-    @ConfigEntry(id = "shardGoalWidgetEnabled", translation = "evoassist.ui.shardGoalWidget.title")
+    @ConfigEntry(id = "shardGoalWidgetEnabled")
     public static boolean shardGoalWidgetEnabled = true;
-
     @ConfigEntry(id = "goalNotifications", translation = "evoassist.ui.goalNotifications.title")
     public static boolean goalNotifications = true;
-
 }

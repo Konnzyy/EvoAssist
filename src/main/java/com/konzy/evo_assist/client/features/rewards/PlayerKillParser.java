@@ -3,7 +3,6 @@ package com.konzy.evo_assist.client.features.rewards;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/** Recognizes the server's personal kill confirmation, never player chat quoting it. */
 public final class PlayerKillParser {
     private static final Pattern KILL = Pattern.compile(
             "^Вы\\s+убили\\s+игрока\\s+([A-Za-z0-9_]{1,16})\\s+и\\s+получили\\s+"

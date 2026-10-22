@@ -1,7 +1,7 @@
 package com.konzy.evo_assist.client.compat.evoplus;
 
 import com.konzy.evo_assist.client.config.ConfigBosses;
-import com.konzy.evo_assist.client.config.ConfigChat;
+import com.konzy.evo_assist.client.features.mine.IncomeSource;
 import com.konzy.evo_assist.client.config.ConfigClan;
 import com.konzy.evo_assist.client.config.ConfigFishing;
 import com.konzy.evo_assist.client.config.ConfigMining;
@@ -144,20 +144,17 @@ public final class EvoPlusIntegrationChecks {
         Files.deleteIfExists(freshFile);
         var first = new SettingsState(); first.file = freshFile;
         ConfigVisual.widgetsInitializedForEvoPlus = false;
-        ConfigMining.bphWidgetToggle = true;
         ConfigMining.blockGoalWidgetEnabled = false;
         ConfigBosses.widgetEnabled = true;
         ConfigBosses.tokensWidgetEnabled = false;
         ConfigClan.widgetEnabled = true;
-        ConfigChat.chatTabsToggle = true;
-        ConfigChat.chatWidgetMigratedToEvoPlus = false;
         new EvoPlusIntegration().onInitialize(first.addon);
         check(first.widgets.keySet().equals(Set.of("mining_statistics", "block_goal", "time_goal", "money_goal",
                 "shards_goal", "boss_rewards", "boss_tokens", "clan_statistics", "clan_points_goal",
-                "clan_gold_goal", "clan_experience_goal", "chat_tabs", "player_kills", "fishing_goal")), "Every HUD widget registered");
+                "clan_gold_goal", "clan_experience_goal", "player_kills", "fishing_goal")), "Every HUD widget registered");
         check(first.categories.size() == 8 && !first.categories.containsKey("calculator"), "Eight native categories including fishing goals");
-        check(first.categories.get("chat").equals("evoassist.page.interface.title") && !first.categories.containsKey("interface"),
-                "Chat and general controls share Interface while retaining the persisted chat widget path");
+        check(first.categories.containsKey("interface") && !first.categories.containsKey("chat"),
+                "Chat is removed and general settings have their own Interface category");
         check(first.categories.values().stream().noneMatch(name -> Texts.tr(name).equals(name)), "Category translations exist");
         for (var widget : first.widgets.values()) {
             check(widget.enabledWrites == 1, "Visibility initialized once");
@@ -165,14 +162,7 @@ public final class EvoPlusIntegrationChecks {
             check(!Texts.tr(widget.name).equals(widget.name) && !Texts.tr(widget.description).equals(widget.description), "Localized widget metadata");
         }
         check(ConfigVisual.widgetsInitializedForEvoPlus, "One-time initialization marker set");
-        check(!EvoPlusIntegration.chatTabsEnabled(), "Chat panel starts disabled too");
-        first.widgets.get("chat_tabs").enabled = true;
-        check(EvoPlusIntegration.chatTabsEnabled(), "Enabling in EvoPlus enables chat controls");
-        first.widgets.get("chat_tabs").enabled = false;
-        check(!EvoPlusIntegration.chatTabsEnabled(), "Disabling in EvoPlus disables chat controls");
-        check(!first.widgets.get("player_kills").enabled, "New kills widget starts disabled for manual placement");
-        check(!first.widgets.get("chat_tabs").chatMovable, "Chat controls default to receiving clicks instead of dragging");
-        check(first.controls.size() == 46, "Existing controls and twelve fishing controls registered");
+        check(first.controls.size() == 50, "Native storage and bounded fishing controls registered");
         for (var id : List.of("blockGoal", "timeGoal", "moneyGoal", "shardGoal", "clanPointsGoal", "clanGoldGoal", "clanExperienceGoal")) {
             String path = (id.startsWith("clan") ? "clan_goals/" : "mining_goals/") + id + "/" + id;
             check(!first.controls.get(path + "_target").visible.getAsBoolean(), "No duplicate native field for " + id);
@@ -217,19 +207,19 @@ public final class EvoPlusIntegrationChecks {
                 "End choices cover the final five transitions");
         targetLevel.set.accept("21");
         petWorld.set.accept(FishingData.World.OVERWORLD);
-        check(currentLevel.get.get().equals("10") && targetLevel.get.get().equals("11"),
+        check(currentLevel.get.get().equals("1") && targetLevel.get.get().equals("2"),
                 "Returning to Overworld removes out-of-range selected levels");
         check(customWorld.get.get() == FishingData.World.END && ConfigFishing.customWorld == FishingData.World.END,
                 "Experience goal world stays independent from the pet goal world");
         ConfigFishing.currentLevel = 1; ConfigFishing.targetLevel = 2; ConfigFishing.customWorld = FishingData.World.OVERWORLD;
-        ConfigMining.bphWidgetAllowed = new ConfigMining.bphAllowEnum[] { ConfigMining.bphAllowEnum.BARRELS };
+        ConfigMining.incomeSources = new IncomeSource[] { IncomeSource.BARRELS };
         var blockSource = first.controls.get("mining/sources/blocks");
         check(Boolean.FALSE.equals(blockSource.get.get()), "Native control reads existing source selection");
         blockSource.set.accept(true);
-        check(java.util.Arrays.asList(ConfigMining.bphWidgetAllowed).containsAll(List.of(
-                ConfigMining.bphAllowEnum.BARRELS, ConfigMining.bphAllowEnum.BLOCKS)), "Source toggle preserves other selections");
+        check(java.util.Arrays.asList(ConfigMining.incomeSources).containsAll(List.of(
+                IncomeSource.BARRELS, IncomeSource.BLOCKS)), "Source toggle preserves other selections");
         blockSource.set.accept(false);
-        check(ConfigMining.bphWidgetAllowed.length == 1 && ConfigMining.bphWidgetAllowed[0] == ConfigMining.bphAllowEnum.BARRELS,
+        check(ConfigMining.incomeSources.length == 1 && ConfigMining.incomeSources[0] == IncomeSource.BARRELS,
                 "Turning a source off removes only that source");
         ConfigMining.blockGoalTarget = 1234;
         var targetField = first.controls.get("mining_goals/blockGoal/blockGoal_target");
@@ -243,7 +233,6 @@ public final class EvoPlusIntegrationChecks {
         Path savedFile = directory.resolve("existing-addon.json");
         Files.writeString(savedFile, "{}");
         ConfigVisual.widgetsInitializedForEvoPlus = false;
-        ConfigChat.chatWidgetMigratedToEvoPlus = true;
         var upgrade = new SettingsState(); upgrade.file = savedFile; upgrade.savedVisibility = true;
         new EvoPlusIntegration().onInitialize(upgrade.addon);
         check(upgrade.widgets.values().stream().allMatch(widget -> widget.enabledWrites == 1 && !widget.enabled),
@@ -251,13 +240,10 @@ public final class EvoPlusIntegrationChecks {
         check(upgrade.saves == 1 && ConfigVisual.widgetsInitializedForEvoPlus,
                 "Upgrade persisted by EvoPlus and marked complete");
 
-        ConfigChat.chatWidgetMigratedToEvoPlus = false;
-        ConfigChat.chatTabsToggle = false;
         var subsequent = new SettingsState(); subsequent.file = savedFile; subsequent.savedVisibility = true;
         new EvoPlusIntegration().onInitialize(subsequent.addon);
         check(subsequent.widgets.values().stream().allMatch(widget -> widget.enabledWrites == 0 && widget.enabled),
                 "Reopening preserves user-enabled widgets, ignoring legacy visibility and migration flags");
-        check(EvoPlusIntegration.chatTabsEnabled(), "Saved chat visibility also preserved");
         check(subsequent.saves == 0, "Registration does not rewrite existing settings");
 
         var rendererSettings = new SettingsState();

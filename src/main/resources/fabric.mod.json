@@ -3,29 +3,20 @@
   "id": "evoassist",
   "version": "${version}",
   "name": "EvoAssist",
-  "description": "Client-side QoL tools for DiamondWorld Prison Evo.",
+  "description": "An EvoPlus addon for DiamondWorld PrisonEvo with mining and reward statistics, mining, clan and fishing goals, a kill counter and widgets.",
   "authors": [
     "Konnzy"
   ],
   "contact": {},
-  "license": [
-    "MIT",
-    "Apache-2.0"
-  ],
+  "license": "MIT",
   "icon": "assets/evoassist/icon.png",
   "environment": "client",
   "entrypoints": {
     "modmenu": [
       "com.konzy.evo_assist.client.compat.EvoModMenu"
     ],
-    "fabric-datagen": [
-      "com.konzy.evo_assist.client.EvoAssistDataGenerator"
-    ],
     "client": [
       "com.konzy.evo_assist.client.EvoAssistClient"
-    ],
-    "main": [
-      "com.konzy.evo_assist.EvoAssist"
     ],
     "evo-plus": [
       "com.konzy.evo_assist.client.compat.evoplus.EvoPlusIntegration"
@@ -40,5 +31,11 @@
     "minecraft": "${minecraft_version}",
     "java": ">=25",
     "evo-plus": ">=${evo_plus_min_version}"
+  },
+  "custom": {
+    "evoassist:description": {
+      "ru_ru": "Аддон EvoPlus для DiamondWorld PrisonEvo со статистикой добычи и наград, целями добычи, клана и рыбалки, счётчиком убийств и виджетами.",
+      "en_us": "An EvoPlus addon for DiamondWorld PrisonEvo with mining and reward statistics, mining, clan and fishing goals, a kill counter and widgets."
+    }
   }
 }

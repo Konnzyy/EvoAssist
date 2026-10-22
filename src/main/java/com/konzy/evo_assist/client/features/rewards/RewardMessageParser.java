@@ -1,7 +1,6 @@
 package com.konzy.evo_assist.client.features.rewards;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -14,7 +13,6 @@ public final class RewardMessageParser {
             "^(\\+)?\\s*(\\d+(?:[ \\u00a0\\u202f]\\d{3})*(?:[.,]\\d+)?)([KMBTQ]?)\\s*(.*?)\\s*$",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern BONUS = Pattern.compile("\\s*\\([^)]*бонус[^)]*\\)\\s*$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-    private static final String[] SUFFIXES = { "", "K", "M", "B", "T", "Q" };
 
     private RewardMessageParser() {}
 
@@ -30,7 +28,7 @@ public final class RewardMessageParser {
         else if (label.matches("опыт(?:а)? клана")) type = Type.CLAN_EXPERIENCE;
         else if (label.matches("золот(?:о|а) клана")) type = Type.CLAN_GOLD;
         else if (label.matches("адск(?:ий|их|ие) жетон(?:а|ов|ы)?")) type = Type.INFERNAL_TOKENS;
-        else if (label.matches("энд жетон(?:а|ов|ы)?")) type = Type.END_TOKENS;
+        else if (label.matches("энд(?:ер)? жетон(?:а|ов|ы)?")) type = Type.END_TOKENS;
         else if (label.matches("жетон(?:а|ов|ы)?")) type = Type.TOKENS;
         else if (label.matches("шард(?:а|ов|ы)?") || label.equals("\uE365")) type = Type.SHARDS;
         else if (label.equals("\uE135") || label.equals("$") || label.matches("ден(?:ьги|ег)")
@@ -49,18 +47,7 @@ public final class RewardMessageParser {
     }
 
     public static String compactMoney(BigDecimal amount) {
-        int group = 0;
-        BigDecimal scaled = amount;
-        while (scaled.abs().compareTo(BigDecimal.valueOf(1000)) >= 0 && group < SUFFIXES.length - 1) {
-            scaled = scaled.movePointLeft(3);
-            group++;
-        }
-        scaled = scaled.setScale(2, RoundingMode.HALF_UP);
-        if (scaled.abs().compareTo(BigDecimal.valueOf(1000)) >= 0 && group < SUFFIXES.length - 1) {
-            scaled = scaled.movePointLeft(3).setScale(2, RoundingMode.HALF_UP);
-            group++;
-        }
-        return scaled.stripTrailingZeros().toPlainString() + SUFFIXES[group];
+        return com.konzy.evo_assist.client.util.NumberFormats.compact(amount);
     }
 
     public static String whole(long amount) {

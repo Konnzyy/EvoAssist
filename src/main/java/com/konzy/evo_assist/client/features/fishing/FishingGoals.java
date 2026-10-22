@@ -17,18 +17,20 @@ import java.util.Objects;
 import java.util.Properties;
 import java.util.function.Consumer;
 
-/** An active fishing goal is saved per server; progress always reflects current inventory contents. */
 public final class FishingGoals {
+    public static final long MAX_CUSTOM_EXPERIENCE = 999_999_999L;
     public enum Mode { LEVEL, CUSTOM }
     public record Goal(Mode mode, World world, Rarity rarity, int currentLevel, int targetLevel,
                        long currentExperience, long targetExperience) {
         public Goal {
             Objects.requireNonNull(mode); Objects.requireNonNull(world); Objects.requireNonNull(rarity);
             if (targetExperience <= 0) throw new IllegalArgumentException("Empty fishing target");
+            if (mode == Mode.CUSTOM && targetExperience > MAX_CUSTOM_EXPERIENCE)
+                throw new IllegalArgumentException("Fishing target exceeds the custom goal limit");
         }
         public static Goal level(World world, Rarity rarity, int current, int target, long experience) {
             return new Goal(Mode.LEVEL, world, rarity, current, target, experience,
-                    FishingData.requiredExperience(rarity, current, target, experience));
+                    FishingData.requiredExperience(world, rarity, current, target, experience));
         }
         public static Goal custom(World world, long experience) {
             return new Goal(Mode.CUSTOM, world, Rarity.COMMON, 0, 0, 0, experience);
@@ -53,6 +55,7 @@ public final class FishingGoals {
     }
     public void connect(String address) {
         server = address == null ? "" : address.strip().toLowerCase(Locale.ROOT);
+        if (server.endsWith(":25565")) server = server.substring(0, server.length() - 6);
         inventory.clear(); ready = false;
     }
     public void disconnect() { server = ""; inventory.clear(); ready = false; }
@@ -127,11 +130,15 @@ public final class FishingGoals {
                     if (address.isEmpty()) continue;
                     World world = World.valueOf(values.getProperty(prefix + "world"));
                     Mode mode = Mode.valueOf(values.getProperty(prefix + "mode"));
-                    Goal goal = mode == Mode.CUSTOM ? Goal.custom(world, Long.parseLong(values.getProperty(prefix + "targetExperience")))
-                            : Goal.level(world, Rarity.valueOf(values.getProperty(prefix + "rarity")),
-                            Integer.parseInt(values.getProperty(prefix + "currentLevel")),
+                    Rarity rarity = Rarity.valueOf(values.getProperty(prefix + "rarity"));
+                    int current = Integer.parseInt(values.getProperty(prefix + "currentLevel"));
+                    Goal goal = mode == Mode.CUSTOM ? Goal.custom(world,
+                            Math.min(MAX_CUSTOM_EXPERIENCE, Long.parseLong(values.getProperty(prefix + "targetExperience"))))
+                            : Goal.level(world, rarity, current,
                             Integer.parseInt(values.getProperty(prefix + "targetLevel")),
-                            Long.parseLong(values.getProperty(prefix + "currentExperience")));
+                            FishingData.clampExperience(world, rarity, current,
+                                    Long.parseLong(values.getProperty(prefix + "currentExperience"))));
+                    if (address.endsWith(":25565")) address = address.substring(0, address.length() - 6);
                     servers.put(address, new State(goal, Boolean.parseBoolean(values.getProperty(prefix + "notified", "false"))));
                 } catch (IllegalArgumentException | NullPointerException error) { errors.accept(error); }
             }

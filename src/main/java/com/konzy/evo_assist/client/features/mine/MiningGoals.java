@@ -5,7 +5,7 @@ import com.konzy.evo_assist.client.EvoAssistClient;
 import com.konzy.evo_assist.client.compat.evoplus.EvoPlusIntegration;
 import com.konzy.evo_assist.client.config.ConfigMining;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals;
-import com.konzy.evo_assist.client.util.TimeUtils;
+import com.konzy.evo_assist.client.util.TimeFormat;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -91,7 +91,7 @@ public final class MiningGoals {
 
     private static String timeNotice(int minutes) {
         long millis = minutes * 60_000L;
-        return tr("evoassist.notice.time", TimeUtils.asTextTime(millis));
+        return tr("evoassist.notice.time", TimeFormat.duration(millis));
     }
 
     public void syncTargets() {
@@ -168,12 +168,15 @@ public final class MiningGoals {
         savePeriodically();
     }
 
-    public void activeSecond() {
-        additionalGoals.activeSecond();
+    public void activeSecond() { activeMillis(1000); }
+
+    public void activeMillis(long millis) {
+        if (millis <= 0) return;
+        additionalGoals.activeMillis(millis);
         syncTargets();
-        if (blocks.active() && !blocks.complete) blocks.activeMillis += 1_000;
+        if (blocks.active() && !blocks.complete) blocks.activeMillis += millis;
         if (time.active() && !time.complete) {
-            time.activeMillis += 1_000;
+            time.activeMillis = Math.min(time.target * 60_000L, time.activeMillis + millis);
             if (time.activeMillis >= time.target * 60_000L) finish(time, timeNotice(time.target));
         }
         savePeriodically();

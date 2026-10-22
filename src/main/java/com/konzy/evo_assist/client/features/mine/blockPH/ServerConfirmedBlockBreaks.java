@@ -8,7 +8,6 @@ import java.util.function.LongSupplier;
 
 import net.minecraft.core.BlockPos;
 
-/** Matches a successful local break to a nearby authoritative server air update at that position. */
 public final class ServerConfirmedBlockBreaks {
     private static final long CONFIRMATION_WINDOW_NANOS = 1_000_000_000L;
     private static final int MAX_PENDING = 2_048;

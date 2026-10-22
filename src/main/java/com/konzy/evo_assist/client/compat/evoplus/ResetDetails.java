@@ -4,10 +4,9 @@ import static com.konzy.evo_assist.client.util.Texts.tr;
 
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals;
 import com.konzy.evo_assist.client.features.mine.MiningGoals;
-import com.konzy.evo_assist.client.util.TimeUtils;
+import com.konzy.evo_assist.client.util.TimeFormat;
 import java.math.BigDecimal;
 
-/** Exact snapshots of the data a reset will clear. No abbreviated or rounded amounts. */
 public final class ResetDetails {
     private ResetDetails() {}
 
@@ -23,14 +22,14 @@ public final class ResetDetails {
 
     public static String mining(long blocks, long millis, BigDecimal money, long shards) {
         return value("evoassist.hud.blocks", blocks) + "\n"
-                + tr("evoassist.hud.time") + TimeUtils.asTextTime(millis) + "\n"
+                + tr("evoassist.hud.time") + TimeFormat.duration(millis) + "\n"
                 + value("evoassist.hud.money", money) + "\n"
                 + value("evoassist.hud.shards", shards);
     }
 
     public static String goal(MiningGoals.Goal goal, boolean blocks) {
-        String progress = blocks ? amount(BigDecimal.valueOf(goal.blocks)) : TimeUtils.asTextTime(goal.activeMillis);
-        String target = blocks ? amount(BigDecimal.valueOf(goal.target())) : TimeUtils.asTextTime(goal.target() * 60_000L);
+        String progress = blocks ? amount(BigDecimal.valueOf(goal.blocks)) : TimeFormat.duration(goal.activeMillis);
+        String target = blocks ? amount(BigDecimal.valueOf(goal.target())) : TimeFormat.duration(goal.target() * 60_000L);
         return tr("evoassist.ui.currentProgress") + " " + progress + " / " + target + "\n"
                 + mining(goal.blocks, goal.activeMillis, BigDecimal.valueOf(goal.money), goal.shards);
     }

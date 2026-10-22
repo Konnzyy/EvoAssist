@@ -3,12 +3,9 @@
   "minVersion": "0.8",
   "package": "com.konzy.evo_assist.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": [
-  ],
+  "mixins": [],
   "client": [
-    "MiningRewardPacketMixin",
-    "ChatFocusMixin",
-    "ChatScreenMixin"
+    "MiningRewardPacketMixin"
   ],
   "injectors": {
     "defaultRequire": 1

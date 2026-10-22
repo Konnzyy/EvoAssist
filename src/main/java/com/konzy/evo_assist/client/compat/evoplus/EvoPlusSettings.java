@@ -4,15 +4,14 @@ import static com.konzy.evo_assist.client.util.Texts.tr;
 
 import com.konzy.evo_assist.client.EvoAssistClient;
 import com.konzy.evo_assist.client.config.Config;
-import com.konzy.evo_assist.client.config.ConfigChat;
 import com.konzy.evo_assist.client.config.ConfigClan;
 import com.konzy.evo_assist.client.config.ConfigMining;
-import com.konzy.evo_assist.client.config.ConfigMining.bphAllowEnum;
+import com.konzy.evo_assist.client.features.mine.IncomeSource;
 import com.konzy.evo_assist.client.config.ConfigVisual;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals.Type;
 import com.konzy.evo_assist.client.features.mine.MiningGoals;
-import com.konzy.evo_assist.client.features.mine.blockPH.BlockProfitPerHour;
+import com.konzy.evo_assist.client.features.mine.MiningTracker;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.math.BigDecimal;
 import java.util.Arrays;
@@ -40,7 +39,6 @@ import ru.dargen.evoplus.api.ui.Ui;
 import ru.dargen.evoplus.api.ui.UiWindow;
 import ru.dargen.evoplus.api.setting.type.KeyBind;
 
-/** EvoPlus provides all settings controls; existing files remain the source of saved values. */
 public final class EvoPlusSettings {
     private final AddonSettings settings;
     private final Ui ui;
@@ -56,20 +54,20 @@ public final class EvoPlusSettings {
     public void register() {
         var mine = category("mining", "mining");
         reset(mine, "resetMining", "resetMining", "resetMining",
-                () -> BlockProfitPerHour.getInstance() != null && BlockProfitPerHour.getInstance().hasStatistics(),
-                () -> BlockProfitPerHour.getInstance().reset());
+                () -> MiningTracker.getInstance() != null && MiningTracker.getInstance().hasStatistics(),
+                () -> MiningTracker.getInstance().reset());
         var sources = mine.section("sources", "evoassist.ui.allowed.title");
         sources.custom("hint", "evoassist.settings.source.title", api -> api.spacer(0, 0))
                 .description("evoassist.settings.source.hint");
-        for (var source : bphAllowEnum.values()) {
-            String key = source == bphAllowEnum.WANDS ? "wands" : source.name().toLowerCase(Locale.ROOT);
+        for (var source : IncomeSource.values()) {
+            String key = source == IncomeSource.WANDS ? "wands" : source.name().toLowerCase(Locale.ROOT);
             sources.toggle(source.name().toLowerCase(Locale.ROOT), "evoassist.ui." + key, true)
                     .description("evoassist.settings.source." + key)
-                    .bind(() -> Arrays.asList(ConfigMining.bphWidgetAllowed).contains(source), enabled -> {
-                        var selected = EnumSet.noneOf(bphAllowEnum.class);
-                        selected.addAll(Arrays.asList(ConfigMining.bphWidgetAllowed));
+                    .bind(() -> Arrays.asList(ConfigMining.incomeSources).contains(source), enabled -> {
+                        var selected = EnumSet.noneOf(IncomeSource.class);
+                        selected.addAll(Arrays.asList(ConfigMining.incomeSources));
                         if (enabled) selected.add(source); else selected.remove(source);
-                        ConfigMining.bphWidgetAllowed = selected.toArray(bphAllowEnum[]::new);
+                        ConfigMining.incomeSources = selected.toArray(IncomeSource[]::new);
                     });
         }
 
@@ -115,16 +113,8 @@ public final class EvoPlusSettings {
 
         new EvoPlusFishingSettings(settings, ui).register();
 
-        // The chat category keeps its save path and becomes the combined Interface page.
-        var chat = settings.category("chat", "evoassist.page.interface.title");
-        chat.enumSelect("orientation", "evoassist.ui.chatOrientation.title", ConfigChat.Orientation.HORIZONTAL)
-                .description("evoassist.ui.chatOrientation.hint")
-                .names(value -> value == ConfigChat.Orientation.HORIZONTAL ? "evoassist.ui.horizontal" : "evoassist.ui.vertical")
-                .bind(() -> ConfigChat.chatTabsOrientation, value -> {
-                    ConfigChat.chatTabsOrientation = value;
-                    EvoPlusIntegration.invalidateChatHitArea();
-                });
-        var general = chat.section("general", "evoassist.section.general");
+        var general = settings.category("interface", "evoassist.page.interface.title")
+                .section("general", "evoassist.section.general");
         general.intSlider("notice_duration", "evoassist.ui.goalNoticeDuration.title", 5, 1, 60)
                 .description("evoassist.ui.goalNoticeDuration.hint")
                 .bind(() -> ConfigVisual.goalNoticeDurationSeconds, value -> ConfigVisual.goalNoticeDurationSeconds = value);
@@ -262,7 +252,7 @@ public final class EvoPlusSettings {
 
     private static String resetStatistics(String id) {
         if (id.equals("resetMining")) {
-            var mining = BlockProfitPerHour.getInstance();
+            var mining = MiningTracker.getInstance();
             return ResetDetails.mining(mining.totalBrokenBlocks, mining.uptime,
                     BigDecimal.valueOf(mining.totalMoney), mining.totalShards);
         }

@@ -1,6 +1,6 @@
 package com.konzy.evo_assist.client.mixin;
 
-import com.konzy.evo_assist.client.features.mine.blockPH.BlockProfitPerHour;
+import com.konzy.evo_assist.client.features.mine.MiningTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
@@ -13,21 +13,20 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Observe each incoming reward once, before HUD display filters can replace or hide it. */
 @Mixin(ClientPacketListener.class)
 public class MiningRewardPacketMixin {
     @Inject(method = "handleBlockUpdate", at = @At("TAIL"))
     private void serverBlockUpdate(ClientboundBlockUpdatePacket packet, CallbackInfo info) {
         if (!Minecraft.getInstance().isSameThread()) return;
-        var counter = BlockProfitPerHour.getInstance();
+        var counter = MiningTracker.getInstance();
         if (counter != null) counter.serverBlockUpdate(packet.getPos(), packet.getBlockState());
     }
 
     @Inject(method = "handleChunkBlocksUpdate", at = @At("TAIL"))
     private void serverSectionBlockUpdate(ClientboundSectionBlocksUpdatePacket packet, CallbackInfo info) {
         if (!Minecraft.getInstance().isSameThread()) return;
-        var counter = BlockProfitPerHour.getInstance();
-        if (counter != null) packet.runUpdates((pos, state) -> counter.serverBlockUpdate(pos, state));
+        var counter = MiningTracker.getInstance();
+        if (counter != null) packet.runUpdates(counter::serverBlockUpdate);
     }
 
     @Inject(method = "setActionBarText", at = @At("HEAD"))
@@ -43,7 +42,7 @@ public class MiningRewardPacketMixin {
     private static void receive(Component message) {
         // Vanilla may enter the handler on the network thread before scheduling it on the client.
         if (!Minecraft.getInstance().isSameThread()) return;
-        var counter = BlockProfitPerHour.getInstance();
+        var counter = MiningTracker.getInstance();
         if (counter != null) counter.updateActionBar(message);
     }
 }

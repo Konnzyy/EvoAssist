@@ -69,6 +69,18 @@ public final class FishingChecks {
         check(item("Ведро для рыбы", 1, "Опыт питомца в ведре: 99999999999999999999/20000") == null,
                 "Overflowing item data cannot corrupt progress");
 
+        check(FishingData.minimumExperience(World.NETHER, Rarity.RARE, 13) == 102400
+                && FishingData.maximumExperience(World.NETHER, Rarity.RARE, 13) == 204799,
+                "Rare Nether level 13 has the agreed accumulated-experience range");
+        check(FishingData.requiredExperience(World.NETHER, Rarity.RARE, 13, 16, 102400) == 716800,
+                "Maximum Nether target remains 819200 before subtracting the current experience");
+        rejects(() -> Goal.level(World.NETHER, Rarity.RARE, 13, 16, 102399), "Experience below selected level accepted");
+        rejects(() -> Goal.level(World.NETHER, Rarity.RARE, 13, 16, 204800), "Experience from next level accepted");
+        check(Goal.custom(World.END, 999_999_999L).targetExperience() == 999_999_999L,
+                "Custom fishing goal accepts the agreed maximum");
+        rejects(() -> Goal.custom(World.END, 1_000_000_000L), "Custom fishing goal above maximum accepted");
+        rejects(() -> Goal.custom(World.END, 0), "Zero custom fishing goal accepted");
+
         Path dir = Files.createTempDirectory(Files.createDirectories(Path.of(args[0])), "fishing-");
         Path file = dir.resolve("goals.properties");
         var notifications = new AtomicInteger();
