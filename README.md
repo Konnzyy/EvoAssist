@@ -1,4 +1,4 @@
-# EvoAssist 1.3.0
+# EvoAssist 1.3.1
 
 **[Скачать мод / Download — GitHub Releases](https://github.com/Konnzyy/EvoAssist/releases)**
 
@@ -22,7 +22,7 @@
 
 В разделе **«Чат»** можно выбрать стандартный цвет Minecraft или HEX, добавить жирный и подчёркивание. Предпросмотр обновляется сразу, команда `/chatcolor` отправляется только кнопкой **«Применить»**. Выбор сохраняется локально, доступны жирный и подчёркнутый стили. Требуется активный Diamond статус.
 
-Секция **«Градиент сообщений»** автоматически добавляет переход между двумя цветами в обычный, глобальный, клановый и торговый чат DiamondWorld. Требуется активный Diamond статус. Кнопка «Применить» для градиента не нужна: настройки сохраняются локально и используются при следующей отправке. Обозначение канала сохраняется перед градиентом, лишние пробелы не добавляются. Команды, сообщения с тегами предметов и уже указанным градиентом остаются без изменений. Для кланового и торгового чата есть отдельные переключатели, включённые по умолчанию. Код градиента можно скопировать отдельной кнопкой. Если префикс не помещается в лимит сообщения, отправляется исходный текст без обрезки. Сочетание градиента с серверным оформлением нужно проверить в игре.
+Секция **«Градиент сообщений»** автоматически добавляет переход между двумя цветами в обычный, глобальный, клановый и торговый чат DiamondWorld. Требуется активный Diamond статус. Кнопка «Применить» для градиента не нужна: настройки сохраняются локально и используются при следующей отправке. Обозначение канала сохраняется перед градиентом, лишние пробелы не добавляются. Команды, клановые уведомления о боссах и сообщения с ручным градиентом пропускаются. При наличии тега предмета автоградиент окрашивает только текст после последнего тега. Для каждого канала есть отдельный переключатель, включённый по умолчанию. Код градиента можно скопировать отдельной кнопкой. Если префикс не помещается в лимит сообщения, отправляется исходный текст без обрезки. Сочетание градиента с серверным оформлением нужно проверить в игре.
 
 Вкладка **«Охота»** содержит два виджета: души всех измерений и прогресс цели по душам выбранного измерения. Цель принимает до **10 000** душ, включая ввод `1.5K`. Подсчёт идёт по текущему инвентарю и предмету на курсоре. Изменения цели применяются при закрытии настроек с подтверждением при наличии прогресса. Цели сохраняются по адресам серверов.
 
@@ -66,7 +66,7 @@ Added support for the European server.
 
 The **Chat** category offers Minecraft colors, a HEX palette, bold and underline with a live preview. Only **Apply** sends `/chatcolor`. Selections are saved locally. Bold and underline are available.
 
-The **Message gradient** section automatically adds a two-color gradient to regular, global, clan and trade DiamondWorld chat. An active Diamond status is required. No Apply button is needed: selections are saved locally and used for the next message. Channel markers stay before the gradient, with no added spaces. Commands, item tags and existing gradient prefixes are preserved. Clan and trade channels have separate toggles, enabled by default. A Copy button lets you share the gradient code. If the prefix would exceed the message limit, the original text is sent without truncation. Combining gradients with server-side formatting still needs in-game verification.
+The **Message gradient** section automatically adds a two-color gradient to regular, global, clan and trade DiamondWorld chat. An active Diamond status is required. No Apply button is needed: selections are saved locally and used for the next message. Channel markers stay before the gradient, with no added spaces. Commands, clan boss notifications and messages with a manually entered gradient are skipped. If a message contains an item tag, the automatic gradient applies only to text after the last tag. Each channel has its own toggle, enabled by default. A Copy button lets you share the gradient code. If the prefix would exceed the message limit, the original text is sent without truncation. Combining gradients with server-side formatting still needs in-game verification.
 
 The **Hunting** tab offers two widgets: inventory soul counts for all worlds and a soul goal for the selected world. Goals accept up to **10,000** souls, including `1.5K`. Counts reflect the current inventory and cursor stack. Goal changes apply when settings close, with confirmation if progress exists. Goals are saved per server address.
 

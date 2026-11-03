@@ -67,7 +67,8 @@ public final class EvoAssistClient implements ClientModInitializer {
         ClientSendMessageEvents.MODIFY_CHAT.register(message -> {
             var server = Minecraft.getInstance().getCurrentServer();
             return ChatGradient.decorate(message, server == null ? null : server.ip,
-                    ConfigChat.gradientEnabled, ConfigChat.gradientClan, ConfigChat.gradientTrade,
+                    ConfigChat.gradientEnabled, ConfigChat.gradientLocal, ConfigChat.gradientGlobal,
+                    ConfigChat.gradientClan, ConfigChat.gradientTrade,
                     ConfigChat.gradientStart, ConfigChat.gradientEnd);
         });
         ClientPlayerBlockBreakEvents.AFTER.register((level, player, pos, state) -> mining.localBlockBreak(pos));

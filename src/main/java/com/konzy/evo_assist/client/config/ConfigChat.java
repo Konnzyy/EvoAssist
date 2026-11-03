@@ -31,6 +31,8 @@ public final class ConfigChat {
     @ConfigEntry(id = "strikethrough") public static boolean strikethrough;
 
     @ConfigEntry(id = "gradientEnabled") public static boolean gradientEnabled = false;
+    @ConfigEntry(id = "gradientLocal") public static boolean gradientLocal = true;
+    @ConfigEntry(id = "gradientGlobal") public static boolean gradientGlobal = true;
     @ConfigEntry(id = "gradientClan") public static boolean gradientClan = true;
     @ConfigEntry(id = "gradientTrade") public static boolean gradientTrade = true;
     @ConfigEntry(id = "gradientStart") public static int gradientStart = 0xFF5555;

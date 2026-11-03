@@ -58,6 +58,12 @@ final class EvoPlusChatSettings {
         gradient.toggle("enabled", "evoassist.chat.gradient.enabled.title", false)
                 .description("evoassist.chat.gradient.enabled.hint")
                 .bind(() -> ConfigChat.gradientEnabled, value -> ConfigChat.gradientEnabled = value);
+        gradient.toggle("local", "evoassist.chat.gradient.local.title", true)
+                .description("evoassist.chat.gradient.local.hint")
+                .bind(() -> ConfigChat.gradientLocal, value -> ConfigChat.gradientLocal = value);
+        gradient.toggle("global", "evoassist.chat.gradient.global.title", true)
+                .description("evoassist.chat.gradient.global.hint")
+                .bind(() -> ConfigChat.gradientGlobal, value -> ConfigChat.gradientGlobal = value);
         gradient.toggle("clan", "evoassist.chat.gradient.clan.title", true)
                 .description("evoassist.chat.gradient.clan.hint")
                 .bind(() -> ConfigChat.gradientClan, value -> ConfigChat.gradientClan = value);

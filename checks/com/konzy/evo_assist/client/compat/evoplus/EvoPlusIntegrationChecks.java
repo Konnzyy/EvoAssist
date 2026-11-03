@@ -164,7 +164,7 @@ public final class EvoPlusIntegrationChecks {
             check(!Texts.tr(widget.name).equals(widget.name) && !Texts.tr(widget.description).equals(widget.description), "Localized widget metadata");
         }
         check(ConfigVisual.widgetsInitializedForEvoPlus, "One-time initialization marker set");
-        check(first.controls.size() == 70, "Native storage and bounded fishing controls registered");
+        check(first.controls.size() == 72, "Native storage and bounded fishing controls registered");
         for (var id : List.of("blockGoal", "timeGoal", "moneyGoal", "shardGoal", "clanPointsGoal", "clanGoldGoal", "clanExperienceGoal")) {
             String path = (id.startsWith("clan") ? "clan_goals/" : "mining_goals/") + id + "/" + id;
             check(!first.controls.get(path + "_target").visible.getAsBoolean(), "No duplicate native field for " + id);
