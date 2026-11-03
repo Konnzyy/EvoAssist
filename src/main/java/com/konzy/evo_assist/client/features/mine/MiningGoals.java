@@ -5,7 +5,8 @@ import com.konzy.evo_assist.client.EvoAssistClient;
 import com.konzy.evo_assist.client.compat.evoplus.EvoPlusIntegration;
 import com.konzy.evo_assist.client.config.ConfigMining;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals;
-import com.konzy.evo_assist.client.util.TimeFormat;
+import com.konzy.evo_assist.client.util.NumberFormats;
+import java.math.BigDecimal;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -15,7 +16,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Properties;
-import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 
@@ -85,13 +85,12 @@ public final class MiningGoals {
     public boolean hasProgress() { return blocks.hasProgress() || time.hasProgress(); }
 
     private static String blockNotice(int target) {
-        String amount = String.format(Locale.ROOT, "%,d", target).replace(',', ' ');
+        String amount = NumberFormats.notification(BigDecimal.valueOf(target));
         return tr("evoassist.notice.blocks", amount);
     }
 
     private static String timeNotice(int minutes) {
-        long millis = minutes * 60_000L;
-        return tr("evoassist.notice.time", TimeFormat.duration(millis));
+        return tr("evoassist.notice.time", minutes);
     }
 
     public void syncTargets() {
@@ -116,7 +115,7 @@ public final class MiningGoals {
         save();
     }
 
-    /** Count a block only after its removal is confirmed by the server. */
+    // Count a block only after its removal is confirmed by the server.
     public void blockBroken() {
         syncTargets();
         additionalGoals.blockBroken();
@@ -130,7 +129,7 @@ public final class MiningGoals {
         savePeriodically();
     }
 
-    /** Combined callback retained for integrations that provide break and reward together. */
+    // Combined callback retained for integrations that provide break and reward together.
     public void confirmedBlock(long money) {
         syncTargets();
         additionalGoals.confirmedBlock(money);

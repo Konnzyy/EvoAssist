@@ -11,6 +11,8 @@ import com.konzy.evo_assist.client.config.ConfigFishing;
 import com.konzy.evo_assist.client.features.fishing.FishingData;
 import com.konzy.evo_assist.client.features.fishing.FishingGoals;
 import com.konzy.evo_assist.client.features.fishing.FishingInventory;
+import com.konzy.evo_assist.client.features.hunting.HuntingInventory;
+import com.konzy.evo_assist.client.features.hunting.HuntingGoals;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals.Type;
 import com.konzy.evo_assist.client.features.mine.MiningGoals;
@@ -53,7 +55,7 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         }
         new EvoPlusSettings(addon).register();
         LoggerFactory.getLogger("EvoAssist").info(
-                "Registered 13 EvoAssist widgets in EvoPlus; initialized disabled visibility: {}", initializeVisibility);
+                "Registered 15 EvoAssist widgets in EvoPlus; initialized disabled visibility: {}", initializeVisibility);
     }
 
     public static void openWidgetSettings() {
@@ -110,6 +112,17 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         additionalWidget(clanGoals, Type.CLAN_POINTS, initializeVisibility);
         additionalWidget(clanGoals, Type.CLAN_GOLD, initializeVisibility);
         additionalWidget(clanGoals, Type.CLAN_EXPERIENCE, initializeVisibility);
+        var hunting = settings.category("hunting", "evoassist.page.hunting.title");
+        widget(hunting, "souls", "soulsWidget", initializeVisibility,
+                () -> inWorld() && HuntingInventory.goals().connected() && HuntingInventory.goals().ready(),
+                () -> soulsContent(HuntingInventory.goals().count(FishingData.World.OVERWORLD),
+                        HuntingInventory.goals().count(FishingData.World.NETHER), HuntingInventory.goals().count(FishingData.World.END)).withItem(HuntingInventory.icon()));
+        widget(hunting, "hunting_goal", "huntingGoalWidget", initializeVisibility,
+                () -> inWorld() && HuntingInventory.goals().connected() && HuntingInventory.goals().ready()
+                        && HuntingInventory.goals().goal() != null,
+                () -> huntingContent(HuntingInventory.goals().goal(), HuntingInventory.goals().progress())
+                        .withItem(HuntingInventory.icon(HuntingInventory.goals().goal() == null
+                                ? FishingData.World.OVERWORLD : HuntingInventory.goals().goal().world())));
         var fishing = settings.category("fishing_goals", "evoassist.page.fishing_goals.title");
         widget(fishing, "fishing_goal", "fishingGoalWidget", initializeVisibility,
                 () -> inWorld() && FishingInventory.goals().connected() && FishingInventory.goals().ready()
@@ -152,12 +165,18 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
     }
 
     private static String resources(long blocks, long money, long shards) {
+        return resources(blocks, money, shards, true, true);
+    }
+
+    static String resources(long blocks, long money, long shards, boolean showMoney, boolean showShards) {
         String[] colors = {"§b", "§a", "§d"};
         String[] icons = {"\uE127", "\uE135", "\uE365"};
         long[] amounts = {blocks, money, shards};
         var parts = new java.util.ArrayList<String>();
-        for (int i = 0; i < amounts.length; i++)
+        for (int i = 0; i < amounts.length; i++) {
+            if (i == 1 && !showMoney || i == 2 && !showShards) continue;
             parts.add(colors[i] + NumberFormats.compact(amounts[i]) + "§f" + icons[i]);
+        }
         return String.join(" / ", parts);
     }
 
@@ -170,9 +189,24 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         return content("item/netherite_pickaxe", 28,
                 tr("evoassist.hud.time") + TimeFormat.duration(counter == null ? 0 : counter.uptime),
                 tr("evoassist.hud.perHour") + resources(counter == null ? 0 : counter.BlocksPerHour,
-                        counter == null ? 0 : counter.MoneyPerHour, counter == null ? 0 : counter.ShardsPerHour),
-                mined(counter == null ? 0 : counter.totalBrokenBlocks, counter == null ? 0 : counter.totalMoney,
-                        counter == null ? 0 : counter.totalShards));
+                        counter == null ? 0 : counter.MoneyPerHour, counter == null ? 0 : counter.ShardsPerHour,
+                        ConfigMining.showMoney, ConfigMining.showShards),
+                tr("evoassist.hud.mined") + resources(counter == null ? 0 : counter.totalBrokenBlocks,
+                        counter == null ? 0 : counter.totalMoney, counter == null ? 0 : counter.totalShards,
+                        ConfigMining.showMoney, ConfigMining.showShards));
+    }
+
+    public static EvoPlusWidget.Content soulsContent(long normal, long nether, long end) {
+        return content("item/ghast_tear", 24, tr("evoassist.hunting.normal", normal),
+                tr("evoassist.hunting.nether", nether), tr("evoassist.hunting.end", end));
+    }
+    public static EvoPlusWidget.Content huntingContent(HuntingGoals.Goal goal, long count) {
+        if (goal == null) goal = new HuntingGoals.Goal(FishingData.World.OVERWORLD, 1000);
+        String color = switch (goal.world()) { case OVERWORLD -> "§a"; case NETHER -> "§c"; case END -> "§d"; };
+        String label = goal.world() == FishingData.World.OVERWORLD ? "evoassist.fishing.hud.overworld" : goal.world().label();
+        return content("item/ghast_tear", 24, tr("evoassist.fishing.hud.world", color + tr(label) + "§f"),
+                tr("evoassist.hunting.progress", "§b" + count + "§f", goal.target()),
+                tr("evoassist.hunting.remaining", "§6" + Math.max(0, goal.target() - count) + "§f"));
     }
 
     private static EvoPlusWidget.Content fishingContent() {

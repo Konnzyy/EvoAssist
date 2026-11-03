@@ -103,7 +103,7 @@ public final class MiningTracker {
         totalMoney = totals.money;
         totalShards = totals.shards;
         uptime = totals.activeMillis;
-        var rates = statistics.rates();
+        var rates = statistics.rates(ConfigMining.rateMode == ConfigMining.RateMode.ACTIVE);
         BlocksPerHour = rates.blocks();
         MoneyPerHour = rates.money();
         ShardsPerHour = rates.shards();

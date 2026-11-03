@@ -56,6 +56,21 @@ public final class EvoPlusSettings {
         reset(mine, "resetMining", "resetMining", "resetMining",
                 () -> MiningTracker.getInstance() != null && MiningTracker.getInstance().hasStatistics(),
                 () -> MiningTracker.getInstance().reset());
+        var rates = mine.section("rates", "evoassist.ui.rates.title");
+        rates.enumSelect("mode", "evoassist.ui.rateMode.title", ConfigMining.RateMode.WITH_IDLE)
+                .description("evoassist.ui.rateMode.hint").names(ConfigMining.RateMode::label)
+                .bind(() -> ConfigMining.rateMode, value -> ConfigMining.rateMode = value).visible(() -> false);
+        rates.custom("mode_control", "evoassist.ui.rateMode.title", api -> ChoiceControl.create(api,
+                List.of(ConfigMining.RateMode.values()), () -> ConfigMining.rateMode,
+                value -> ConfigMining.rateMode = value, ConfigMining.RateMode.WITH_IDLE, ConfigMining.RateMode::label))
+                .description("evoassist.ui.rateMode.hint");
+        var display = mine.section("display", "evoassist.ui.display.title");
+        display.toggle("money", "evoassist.ui.showMiningMoney.title", true)
+                .description("evoassist.ui.showMiningMoney.hint")
+                .bind(() -> ConfigMining.showMoney, value -> ConfigMining.showMoney = value);
+        display.toggle("shards", "evoassist.ui.showMiningShards.title", true)
+                .description("evoassist.ui.showMiningShards.hint")
+                .bind(() -> ConfigMining.showShards, value -> ConfigMining.showShards = value);
         var sources = mine.section("sources", "evoassist.ui.allowed.title");
         sources.custom("hint", "evoassist.settings.source.title", api -> api.spacer(0, 0))
                 .description("evoassist.settings.source.hint");
@@ -72,7 +87,7 @@ public final class EvoPlusSettings {
         }
 
         var miningGoals = category("mining_goals", "mining_goals");
-        integerGoal(miningGoals, "blockGoal", "evoassist.section.blocks", 9_999_999,
+        integerGoal(miningGoals, "blockGoal", "evoassist.section.blocks", GoalInputs.MAX_BLOCKS,
                 () -> ConfigMining.blockGoalTarget, value -> ConfigMining.blockGoalTarget = value, true);
         integerGoal(miningGoals, "timeGoal", "evoassist.section.time", 9_999,
                 () -> ConfigMining.timeGoalMinutes, value -> ConfigMining.timeGoalMinutes = value, false);
@@ -111,7 +126,10 @@ public final class EvoPlusSettings {
         reset(clanGeneral, "resetClanGoals", "resetGoals", "resetClanGoals",
                 () -> AdditionalGoals.getInstance().hasProgress(true), () -> AdditionalGoals.getInstance().reset(true));
 
-        new EvoPlusFishingSettings(settings, ui).register();
+        var fishing = new EvoPlusFishingSettings(settings, ui, goals);
+        fishing.register();
+        var hunting = EvoPlusHuntingSettings.register(settings, goals);
+        EvoPlusChatSettings.register(settings, ui);
 
         var general = settings.category("interface", "evoassist.page.interface.title")
                 .section("general", "evoassist.section.general");
@@ -122,8 +140,12 @@ public final class EvoPlusSettings {
                 .description("evoassist.ui.key.hint").modifiers(false)
                 .bind(EvoPlusSettings::menuKey, EvoPlusSettings::menuKey);
 
-        settings.onSave(() -> goals.save((changes, apply) -> Minecraft.getInstance().schedule(
-                () -> confirmGoalChanges(changes, apply)), EvoPlusSettings::saveConfig));
+        settings.onSave(() -> {
+            fishing.prepareSave();
+            hunting.prepareSave();
+            goals.save((changes, apply) -> Minecraft.getInstance().schedule(
+                    () -> confirmGoalChanges(changes, apply)), EvoPlusSettings::saveConfig);
+        });
     }
 
     private SettingCategory category(String id, String page) {
@@ -135,7 +157,7 @@ public final class EvoPlusSettings {
         goals.register(id, () -> Integer.toString(get.getAsInt()), value -> {
             set.accept(Integer.parseInt(value));
             MiningGoals.getInstance().syncTargets();
-        }, value -> Integer.toString(Integer.parseInt(value)), value -> (blocks
+        }, value -> Integer.toString(blocks ? GoalInputs.blocks(value) : Integer.parseInt(value)), value -> (blocks
                 ? MiningGoals.getInstance().blockGoal() : MiningGoals.getInstance().timeGoal())
                 .wouldResetProgress(Integer.parseInt(value)));
         var container = category.section(id, section);
@@ -144,8 +166,9 @@ public final class EvoPlusSettings {
                 .bind(() -> Integer.parseInt(goals.get(id)), value -> editGoal(id, Integer.toString(value)))
                 .visible(() -> false);
         container.custom(id + "_control", "evoassist.ui." + id + ".title", api -> GoalTargetControl.create(
-                api, "evoassist.ui.reset." + id + ".title", false, () -> goals.get(id),
-                value -> goals.edit(id, value), value -> validInteger(value, max), () -> requestGoalReset(id)))
+                api, "evoassist.ui.reset." + id + ".title", blocks, () -> goals.get(id),
+                value -> goals.edit(id, value), value -> blocks ? validBlocks(value) : validInteger(value, max),
+                () -> requestGoalReset(id), () -> GoalInputs.tooltip(BigDecimal.valueOf(max), blocks ? "1.5M" : "60")))
                 .description("evoassist.ui." + id + ".hint");
     }
 
@@ -162,8 +185,14 @@ public final class EvoPlusSettings {
                 .bind(() -> goals.get(id), value -> editGoal(id, value)).visible(() -> false);
         container.custom(id + "_control", "evoassist.ui." + id + ".title", api -> GoalTargetControl.create(
                 api, "evoassist.ui.reset." + id + ".title", true, () -> goals.get(id),
-                value -> goals.edit(id, value), value -> validAmount(type, value), () -> requestGoalReset(id)))
+                value -> goals.edit(id, value), value -> validAmount(type, value), () -> requestGoalReset(id),
+                () -> GoalInputs.tooltip(type.maximum(), type == Type.MONEY ? "1.5B" : "1.5K")))
                 .description("evoassist.ui." + id + ".hint");
+    }
+
+    private static boolean validBlocks(String value) {
+        try { GoalInputs.blocks(value); return true; }
+        catch (IllegalArgumentException | ArithmeticException error) { return false; }
     }
 
     private static boolean validInteger(String value, int max) {
@@ -219,7 +248,8 @@ public final class EvoPlusSettings {
 
     private void confirmGoalChanges(List<GoalChanges.Change> changes, Runnable apply) {
         String body = changes.stream().map(change -> tr("evoassist.ui." + change.id() + ".title")
-                + ": " + change.previous() + " → " + change.next() + "\n"
+                + ": " + (change.id().equals(HuntingGoalDraft.ID) ? HuntingGoalDraft.display(change.previous()) : change.id().equals(FishingGoalDraft.ID) ? FishingGoalDraft.display(change.previous()) : change.previous())
+                + " → " + (change.id().equals(HuntingGoalDraft.ID) ? HuntingGoalDraft.display(change.next()) : change.id().equals(FishingGoalDraft.ID) ? FishingGoalDraft.display(change.next()) : change.next()) + "\n"
                 + goalStatistics(change.id())).collect(Collectors.joining("\n\n"));
         confirm("evoassist.ui.confirmGoalChange", body + "\n\n" + tr("evoassist.ui.goalChangeWarning"),
                 "evoassist.settings.apply", apply);
@@ -237,6 +267,14 @@ public final class EvoPlusSettings {
     }
 
     private static String goalStatistics(String id) {
+        if (id.equals(HuntingGoalDraft.ID)) {
+            var hunting = com.konzy.evo_assist.client.features.hunting.HuntingInventory.goals();
+            return hunting.goal() == null ? "" : tr("evoassist.hunting.progress", hunting.progress(), hunting.goal().target());
+        }
+        if (id.equals(FishingGoalDraft.ID)) {
+            var fishing = com.konzy.evo_assist.client.features.fishing.FishingInventory.goals();
+            return fishing.goal() == null ? "" : tr("evoassist.fishing.inventory", fishing.progress(), fishing.goal().targetExperience());
+        }
         if (id.equals("blockGoal")) return ResetDetails.goal(MiningGoals.getInstance().blockGoal(), true);
         if (id.equals("timeGoal")) return ResetDetails.goal(MiningGoals.getInstance().timeGoal(), false);
         Type type = switch (id) {

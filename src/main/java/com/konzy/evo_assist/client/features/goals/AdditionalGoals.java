@@ -7,6 +7,7 @@ import com.konzy.evo_assist.client.config.ConfigClan;
 import com.konzy.evo_assist.client.features.mine.MiningGoals;
 import com.konzy.evo_assist.client.features.rewards.RewardMessageParser;
 import com.konzy.evo_assist.client.util.GoalAmount;
+import com.konzy.evo_assist.client.util.NumberFormats;
 import net.fabricmc.loader.api.FabricLoader;
 import java.io.*;
 import java.math.BigDecimal;
@@ -189,7 +190,7 @@ public final class AdditionalGoals {
         goal.progress = goal.progress.add(amount).min(goal.target);
         if (goal.progress.compareTo(goal.target) >= 0) {
             goal.complete = true;
-            notify.accept(type, tr("evoassist.notice.reward", tr(type.title), format(type, goal.target)));
+            notify.accept(type, tr("evoassist.notice." + type.name().toLowerCase(Locale.ROOT), NumberFormats.notification(goal.target)));
             save();
         }
     }

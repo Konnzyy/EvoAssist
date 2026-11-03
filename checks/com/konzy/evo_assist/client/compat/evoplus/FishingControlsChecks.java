@@ -23,6 +23,7 @@ public final class FishingControlsChecks {
         double width, height;
         Object value;
         List<?> options = List.of();
+        List<String> tooltips = List.of();
         final List<Object> children = new ArrayList<>();
         Runnable tick = () -> {}, action = () -> {};
         Consumer<String> change, submit;
@@ -49,7 +50,8 @@ public final class FishingControlsChecks {
                 case "clear": state.children.clear(); break;
                 case "add": state.children.addAll(List.of((Object[]) args[0])); break;
                 case "size": state.width = ((Number) args[0]).doubleValue(); state.height = ((Number) args[1]).doubleValue(); break;
-                case "position", "spacing", "align", "maxLength", "filter", "tooltip": break;
+                case "tooltip": state.tooltips = List.of((String[]) args[0]); break;
+                case "position", "spacing", "align", "maxLength", "filter": break;
                 default: throw new AssertionError(method);
             }
             return self;
@@ -94,6 +96,8 @@ public final class FishingControlsChecks {
         check(ConfigFishing.currentExperience == 102400, "Selecting Rare level 13 sets its minimum experience");
         State experienceRow = states.get(FishingControls.experience(ui));
         State input = states.get(experienceRow.children.getFirst()); input.tick.run();
+        check(input.tooltips.getFirst().contains("102400–204799"), "Pet experience bounds are exact, not abbreviated");
+        check(reset.tooltips.equals(List.of("Reset")), "Level reset has an explicit localized tooltip");
         input.change.accept("9999999");
         check(ConfigFishing.currentExperience == 204799, "Experience above the level is clamped");
         input.change.accept("1"); input.submit.accept("1");
@@ -109,27 +113,48 @@ public final class FishingControlsChecks {
         targetReset.action.run(); targetRow.tick.run();
         check(ConfigFishing.targetLevel == 14 && !targetReset.visible, "Target reset uses the selected current level");
         check(targetSlot.visible && targetSlot.width == 14, "Target dropdown also reserves reset space");
-        ConfigFishing.customExperience = "";
-        State customRow = states.get(FishingControls.customExperience(ui));
-        State customInput = states.get(customRow.children.getFirst());
-        var clicks = new java.util.concurrent.atomic.AtomicInteger();
-        State setButton = states.get(FishingControls.customGoalButton(ui, clicks::incrementAndGet));
-        check(!setButton.enabled, "Empty custom goal disables its button");
-        customInput.change.accept("0"); setButton.tick.run();
-        check(!setButton.enabled, "Zero custom goal disables its button");
-        setButton.action.run();
-        check(clicks.get() == 0, "An invalid draft cannot trigger goal creation even before the UI refreshes");
-        customInput.change.accept("1"); setButton.tick.run();
-        check(setButton.enabled, "Minimum custom goal enables its button");
-        customInput.change.accept("1000000000"); customInput.submit.accept("1000000000");
-        check(ConfigFishing.customExperience.equals("999999999") && customInput.value.equals("999999999"),
-                "A billion is clamped to the agreed maximum in both storage and the visible field");
-        customInput.change.accept("9999999999999999999");
-        check(ConfigFishing.customExperience.equals("999999999"), "Overflowing pasted input is safely clamped");
-        setButton.tick.run(); setButton.action.run();
-        check(setButton.enabled && clicks.get() == 1, "Maximum custom goal remains actionable");
-        customInput.change.accept(""); setButton.action.run();
-        check(clicks.get() == 1, "Clearing the field prevents a stale enabled button from creating a goal");
+        var amount = new java.util.concurrent.atomic.AtomicReference<>("0");
+        State goalRow = states.get(GoalTargetControl.create(ui, "reset", true, amount::get, amount::set,
+                value -> { try { GoalInputs.blocks(value); return true; } catch (RuntimeException e) { return false; } },
+                () -> amount.set("0"), () -> GoalInputs.tooltip(new java.math.BigDecimal("99999999"), "1.5M")));
+        State goalInput = states.get(goalRow.children.getLast());
+        check(goalInput.tooltips.equals(List.of("Allowed: 1–99.99M", "Example: 1.5M")),
+                "Goal tooltip starts at one and contains a single example");
+        check(states.get(goalRow.children.getFirst()).tooltips.equals(List.of("Reset")), "Goal reset has a localized tooltip");
+        goalInput.change.accept("1.5M");
+        check(amount.get().equals("1.5M"), "Block field accepts compact input");
+        goalInput.change.accept("100M"); goalInput.submit.accept("100M");
+        check(amount.get().equals("1.5M") && goalInput.value.equals("1.5M"), "Excess input restores the previous accepted draft");
+        check(GoalInputs.blocks("99999999") == 99999999 && GoalInputs.blocks("5K") == 5000, "Exact block limit and shorthand");
+        check(GoalInputs.blocks("0") == 0, "Zero still disables a goal despite the tooltip's lower bound");
+        boolean fraction = false;
+        try { GoalInputs.blocks("1.5"); } catch (IllegalArgumentException e) { fraction = true; }
+        check(fraction, "Fractional blocks are rejected");
+        check(com.konzy.evo_assist.client.util.NumberFormats.limit(new java.math.BigDecimal("99999999")).equals("99.99M")
+                && com.konzy.evo_assist.client.util.NumberFormats.limit(new java.math.BigDecimal("999999999")).equals("999.99M"),
+                "Limits are truncated without rounding beyond their exact maximum");
+        check(com.konzy.evo_assist.client.util.NumberFormats.limit(new java.math.BigDecimal("999000000000000000")).equals("999Q")
+                && com.konzy.evo_assist.client.util.NumberFormats.limit(new java.math.BigDecimal("1000000")).equals("1M"),
+                "Whole limits omit decimal zeros");
+        check(com.konzy.evo_assist.client.util.NumberFormats.compact(1000000).equals("1.00M"),
+                "Widget number formatting is unchanged");
+        var world = new java.util.concurrent.atomic.AtomicReference<>(FishingData.World.END);
+        State worldRow = states.get(ChoiceControl.create(ui, List.of(FishingData.World.values()), world::get, world::set,
+                FishingData.World.OVERWORLD, FishingData.World::label));
+        State worldSlot = states.get(worldRow.children.getFirst());
+        State worldReset = states.get(worldSlot.children.getFirst());
+        check(worldReset.visible && worldReset.tooltips.equals(List.of("Reset")), "World choice reset is visible with a localized tooltip");
+        worldReset.action.run(); worldRow.tick.run();
+        check(world.get() == FishingData.World.OVERWORLD && !worldReset.visible && worldSlot.width == 14 && worldSlot.visible,
+                "Reset restores Overworld without collapsing the reserved slot");
+        check(states.get(worldRow.children.getLast()).value == FishingData.World.OVERWORLD, "Choice value refreshes after reset");
+        var rarity = new java.util.concurrent.atomic.AtomicReference<>(FishingData.Rarity.LEGENDARY);
+        State rarityRow = states.get(ChoiceControl.create(ui, List.of(FishingData.Rarity.values()), rarity::get, rarity::set,
+                FishingData.Rarity.COMMON, FishingData.Rarity::label));
+        State rarityReset = states.get(states.get(rarityRow.children.getFirst()).children.getFirst());
+        check(rarityReset.tooltips.equals(List.of("Reset")), "Rarity reset has its own tooltip");
+        rarityReset.action.run(); rarityRow.tick.run();
+        check(rarity.get() == FishingData.Rarity.COMMON && !rarityReset.visible, "Rarity reset restores Common");
         System.out.println("Fishing UI checks passed: " + checks);
     }
 }

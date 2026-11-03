@@ -78,9 +78,4 @@ public final class ConfigFishing {
         customExperience = digits.length() > 9 ? Long.toString(FishingGoals.MAX_CUSTOM_EXPERIENCE) : digits;
     }
 
-    public static boolean customGoalReady() {
-        if (customExperience == null || !customExperience.matches("[0-9]{1,9}")) return false;
-        long value = Long.parseLong(customExperience);
-        return value >= 1 && value <= FishingGoals.MAX_CUSTOM_EXPERIENCE;
-    }
 }

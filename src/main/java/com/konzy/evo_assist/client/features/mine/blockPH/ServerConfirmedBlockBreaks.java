@@ -26,7 +26,7 @@ public final class ServerConfirmedBlockBreaks {
         this.clock = clock;
     }
 
-    /** Called by Fabric after the client has locally broken a block. */
+    // Called by Fabric after the client has locally broken a block.
     public synchronized void localBreak(BlockPos pos) {
         long now = clock.getAsLong();
         expire(now);
@@ -35,7 +35,7 @@ public final class ServerConfirmedBlockBreaks {
         pendingCount++;
     }
 
-    /** Called on the client thread after the server's block state update has been applied. */
+    // Called on the client thread after the server's block state update has been applied.
     public synchronized boolean serverUpdate(BlockPos pos, boolean air) {
         long key = pos.asLong();
         ArrayDeque<Long> attempts = pending.get(key);

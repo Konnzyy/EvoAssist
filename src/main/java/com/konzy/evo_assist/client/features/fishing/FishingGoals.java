@@ -60,6 +60,7 @@ public final class FishingGoals {
     }
     public void disconnect() { server = ""; inventory.clear(); ready = false; }
     public boolean connected() { return !server.isEmpty(); }
+    public String serverId() { return server; }
     public boolean ready() { return ready; }
     public Goal goal() { State state = servers.get(server); return connected() && state != null ? state.goal : null; }
     public long experience(World world) { return inventory.getOrDefault(world, 0L); }

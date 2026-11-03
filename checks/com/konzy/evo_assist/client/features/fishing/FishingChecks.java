@@ -49,6 +49,36 @@ public final class FishingChecks {
         check(item("Бочка", 1, "Опыт питомца в ведре: 500/20000") == null,
                 "An unrelated item with matching lore is not treated as a bucket");
         check(item("Cod", 1) == null, "Unmapped English item names are not guessed");
+        check(item("§bSnakehead", 3).experience() == 768, "English fish aliases use stack counts");
+        check(item("Distorted Perch", 2).world() == World.END, "English End fish is classified correctly");
+        try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(
+                FishingData.class.getResourceAsStream("/assets/evoassist/data/pet_experience_and_fish.csv"),
+                java.nio.charset.StandardCharsets.UTF_8))) {
+            for (String line : reader.lines().skip(1).toList()) {
+                String[] row = line.split(",", -1);
+                if (!row[0].equals("Рыба")) continue;
+                check(item(row[5], 2).equals(item(row[7], 2)), "RU/EN fish aliases agree: " + row[7]);
+            }
+        }
+        String[] englishBuckets = {"Fish Bucket", "Nether Fish Bucket", "Ender Fish Bucket"};
+        int[] capacities = {20000, 1000000, 1500000};
+        for (int i = 0; i < englishBuckets.length; i++) {
+            var bucket = item(englishBuckets[i], 1, "Bucket Pet experience: 123/" + capacities[i]);
+            check(bucket.world() == World.values()[i] && bucket.experience() == 123,
+                    "EU bucket reads current XP instead of capacity: " + englishBuckets[i]);
+            check(item(englishBuckets[i], 1, "Bucket Pet experience: 0/" + capacities[i]).experience() == 0,
+                    "Empty EU buckets contribute zero");
+            check(FishingData.itemExperience(englishBuckets[i], 1,
+                    List.of("Bucket Pet experience: 123/" + capacities[i]), false) == null,
+                    "EU bucket switch is respected");
+        }
+        check(item("§eFish Bucket", 2, "§9Bucket Pet experience: §b1 500/20 000").experience() == 3000,
+                "EU bucket stacks, formatting and grouped XP");
+        check(item("Fish Bucket", 1, "Bucket Pet experience: ?/20000") == null, "Malformed EU XP rejected");
+        check(item("Fish Bucket", 1, "Bucket Pet experience: 99999999999999999999/20000") == null,
+                "EU bucket XP overflow rejected");
+        check(item("Other Bucket", 1, "Bucket Pet experience: 20000/20000") == null,
+                "EU bucket lore alone cannot credit unrelated items");
         var regular = item("§eВедро для рыбы!", 1, "Владелец: Konnzyy", "§9Опыта питомца в ведре: §b15000/20000");
         check(regular.world() == World.OVERWORLD && regular.experience() == 15000,
                 "Normal bucket reads the current experience, not its capacity");

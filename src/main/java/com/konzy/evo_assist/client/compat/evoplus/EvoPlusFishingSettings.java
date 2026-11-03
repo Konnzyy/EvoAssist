@@ -20,7 +20,12 @@ import ru.dargen.evoplus.api.ui.Ui;
 final class EvoPlusFishingSettings {
     private final AddonSettings settings;
     private final Ui ui;
-    EvoPlusFishingSettings(AddonSettings settings, Ui ui) { this.settings = settings; this.ui = ui; }
+    private final FishingGoalDraft draft;
+    EvoPlusFishingSettings(AddonSettings settings, Ui ui, GoalChanges changes) {
+        this.settings = settings; this.ui = ui;
+        draft = new FishingGoalDraft(changes, FishingInventory::goals);
+    }
+    void prepareSave() { draft.prepareSave(); }
 
     void register() {
         ConfigFishing.normalize();
@@ -28,10 +33,16 @@ final class EvoPlusFishingSettings {
         var pet = category.section("pet", "evoassist.fishing.pet");
         pet.enumSelect("world", "evoassist.fishing.world", World.OVERWORLD)
                 .description("evoassist.fishing.world.hint").names(World::label)
-                .bind(() -> ConfigFishing.world, ConfigFishing::selectWorld);
+                .bind(() -> ConfigFishing.world, ConfigFishing::selectWorld).visible(() -> false);
+        pet.custom("world_control", "evoassist.fishing.world", api -> ChoiceControl.create(api,
+                java.util.List.of(World.values()), () -> ConfigFishing.world, ConfigFishing::selectWorld,
+                World.OVERWORLD, World::label)).description("evoassist.fishing.world.hint");
         pet.enumSelect("rarity", "evoassist.fishing.rarity", Rarity.COMMON)
                 .description("evoassist.fishing.rarity.hint").names(Rarity::label)
-                .bind(() -> ConfigFishing.rarity, ConfigFishing::selectRarity);
+                .bind(() -> ConfigFishing.rarity, ConfigFishing::selectRarity).visible(() -> false);
+        pet.custom("rarity_control", "evoassist.fishing.rarity", api -> ChoiceControl.create(api,
+                java.util.List.of(Rarity.values()), () -> ConfigFishing.rarity, ConfigFishing::selectRarity,
+                Rarity.COMMON, Rarity::label)).description("evoassist.fishing.rarity.hint");
         pet.choice("current_level", "evoassist.fishing.currentLevel", "1", () ->
                         IntStream.range(ConfigFishing.world.firstLevel(), ConfigFishing.world.maxLevel())
                                 .mapToObj(Integer::toString).toList())
@@ -67,7 +78,7 @@ final class EvoPlusFishingSettings {
                         () -> ConfigFishing.targetLevel, value -> ConfigFishing.targetLevel = value,
                         () -> ConfigFishing.currentLevel + 1))
                 .description("evoassist.fishing.targetLevel.hint");
-        pet.button("set_pet_goal", "evoassist.fishing.setPet", "evoassist.fishing.setPet", () -> apply(() ->
+        pet.button("set_pet_goal", "evoassist.fishing.setPet", "evoassist.fishing.setGoal", () -> apply(() ->
                         Goal.level(ConfigFishing.world, ConfigFishing.rarity, ConfigFishing.currentLevel,
                                 ConfigFishing.targetLevel, ConfigFishing.currentExperience), "evoassist.fishing.invalid"))
                 .description("evoassist.fishing.setPet.hint");
@@ -75,22 +86,16 @@ final class EvoPlusFishingSettings {
         var custom = category.section("custom", "evoassist.fishing.custom");
         custom.enumSelect("world", "evoassist.fishing.world", World.OVERWORLD)
                 .description("evoassist.fishing.world.hint").names(World::label)
-                .bind(() -> ConfigFishing.customWorld, value -> ConfigFishing.customWorld = value);
-        custom.text("experience", "evoassist.fishing.customExperience", "0")
-                .description("evoassist.fishing.customExperience.hint").maxLength(19)
-                .validator(EvoPlusFishingSettings::validDraft)
-                .bind(() -> ConfigFishing.customExperience, ConfigFishing::setCustomExperience)
-                .visible(() -> false);
-        custom.custom("experience_control", "evoassist.fishing.customExperience", FishingControls::customExperience)
+                .bind(draft::world, draft::world).visible(() -> false);
+        custom.custom("world_control", "evoassist.fishing.world", api -> ChoiceControl.create(api,
+                java.util.List.of(World.values()), draft::world, draft::world,
+                World.OVERWORLD, World::label)).description("evoassist.fishing.world.hint");
+        custom.custom("experience_control", "evoassist.fishing.customExperience", api -> GoalTargetControl.create(
+                api, "evoassist.ui.reset", true, draft::target, draft::target,
+                EvoPlusFishingSettings::validTarget, this::resetCustom,
+                () -> GoalInputs.tooltip(java.math.BigDecimal.valueOf(
+                        com.konzy.evo_assist.client.features.fishing.FishingGoals.MAX_CUSTOM_EXPERIENCE), "1.5M")))
                 .description("evoassist.fishing.customExperience.hint");
-        custom.button("set_custom_goal", "evoassist.fishing.setCustom", "evoassist.fishing.setCustom", () -> apply(() ->
-                        Goal.custom(ConfigFishing.customWorld, Long.parseLong(ConfigFishing.customExperience)),
-                        "evoassist.fishing.invalidCustom"))
-                .description("evoassist.fishing.setCustom.hint").visible(() -> false);
-        custom.custom("set_custom_goal_control", "evoassist.fishing.setCustom", api -> FishingControls.customGoalButton(api,
-                () -> apply(() -> Goal.custom(ConfigFishing.customWorld, Long.parseLong(ConfigFishing.customExperience)),
-                        "evoassist.fishing.invalidCustom")))
-                .description("evoassist.fishing.setCustom.hint");
 
         var general = category.section("general", "evoassist.section.general");
         general.toggle("include_buckets", "evoassist.fishing.includeBuckets", true)
@@ -108,16 +113,32 @@ final class EvoPlusFishingSettings {
                     + tr("evoassist.fishing.inventory", goals.progress(), goals.goal().targetExperience()), TextStyle.BODY)
                     .maxWidth(window.getBodyWidth() - 20, true));
             window.getFooter().add(ui.button("evoassist.ui.cancel", window::close),
-                    ui.button("evoassist.ui.reset", ButtonStyle.DANGER, () -> { goals.reset(); window.close(); }));
+                    ui.button("evoassist.ui.reset", ButtonStyle.DANGER, () -> { draft.discard(); goals.reset(); ConfigFishing.customExperience = "0"; window.close(); }));
             window.open();
         }).description("evoassist.fishing.clear.hint");
     }
 
-    private static boolean validDraft(String value) {
-        if (value.isEmpty()) return true;
-        if (!value.matches("[0-9]{1,19}")) return false;
-        try { return Long.parseLong(value) >= 0; }
-        catch (NumberFormatException ignored) { return false; }
+    private static boolean validTarget(String value) {
+        try {
+            long amount = com.konzy.evo_assist.client.util.GoalAmount.parse(value, true).longValueExact();
+            return amount <= com.konzy.evo_assist.client.features.fishing.FishingGoals.MAX_CUSTOM_EXPERIENCE;
+        } catch (IllegalArgumentException | ArithmeticException invalid) { return false; }
+    }
+
+    private void resetCustom() {
+        var goals = FishingInventory.goals();
+        if (goals.goal() == null || goals.goal().mode() != com.konzy.evo_assist.client.features.fishing.FishingGoals.Mode.CUSTOM) {
+            draft.reset(); return;
+        }
+        var window = ui.window("evoassist.ui.confirmReset", 380, 240, true, true);
+        window.getContent().add(ui.text(tr("evoassist.fishing.clear.hint") + "\n\n"
+                + tr("evoassist.fishing.inventory", goals.progress(), goals.goal().targetExperience()), TextStyle.BODY)
+                .maxWidth(window.getBodyWidth() - 20, true));
+        window.getFooter().add(ui.button("evoassist.ui.cancel", window::close),
+                ui.button("evoassist.ui.reset", ButtonStyle.DANGER, () -> {
+                    draft.reset(); EvoAssistClient.configurator.saveConfig(Config.class); window.close();
+                }));
+        window.open();
     }
 
     private void apply(Supplier<Goal> create, String errorKey) {
@@ -130,6 +151,7 @@ final class EvoPlusFishingSettings {
             return;
         }
         FishingInventory.refresh(Minecraft.getInstance());
+        draft.discard();
         goals.setGoal(goal);
         EvoAssistClient.configurator.saveConfig(Config.class);
         message("evoassist.fishing.set", tr("evoassist.fishing.targetExperience", goal.targetExperience()) + "\n"

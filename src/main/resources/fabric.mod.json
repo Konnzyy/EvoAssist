@@ -3,7 +3,7 @@
   "id": "evoassist",
   "version": "${version}",
   "name": "EvoAssist",
-  "description": "An EvoPlus addon for DiamondWorld PrisonEvo with mining and reward statistics, mining, clan and fishing goals, a kill counter and widgets.",
+  "description": "An EvoPlus addon with hourly mining stats, boss reward tracking, a kill counter, widgets for mining, clan, and profession goals, and customizable chat colors, formatting, and gradients.",
   "authors": [
     "Konnzy"
   ],
@@ -12,9 +12,6 @@
   "icon": "assets/evoassist/icon.png",
   "environment": "client",
   "entrypoints": {
-    "modmenu": [
-      "com.konzy.evo_assist.client.compat.EvoModMenu"
-    ],
     "client": [
       "com.konzy.evo_assist.client.EvoAssistClient"
     ],
@@ -34,8 +31,8 @@
   },
   "custom": {
     "evoassist:description": {
-      "ru_ru": "Аддон EvoPlus для DiamondWorld PrisonEvo со статистикой добычи и наград, целями добычи, клана и рыбалки, счётчиком убийств и виджетами.",
-      "en_us": "An EvoPlus addon for DiamondWorld PrisonEvo with mining and reward statistics, mining, clan and fishing goals, a kill counter and widgets."
+      "ru_ru": "Аддон для EvoPlus с показателями добычи с шахты за час, статистикой наград с боссов, счётчиком убийств, виджетами целей по шахте, клану и ремёслам, а также настройками цвета, форматирования и градиента сообщений в чате.",
+      "en_us": "An EvoPlus addon with hourly mining stats, boss reward tracking, a kill counter, widgets for mining, clan, and profession goals, and customizable chat colors, formatting, and gradients."
     }
   }
 }

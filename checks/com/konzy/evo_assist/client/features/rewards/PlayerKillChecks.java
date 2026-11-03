@@ -21,6 +21,13 @@ public final class PlayerKillChecks {
                 "Вы убили игрока NameThatIsTooLong_17 и получили 1$"})
             check(PlayerKillParser.parse(rejected).isEmpty(), "Ignore " + rejected);
 
+        String english = "You killed player Player and gained $111.15K";
+        check(PlayerKillParser.parse(english).orElseThrow().equals("Player"), "EU victim parsed");
+        check(PlayerKillParser.parse("§aYou killed player §bPlayer_01 and gained §e$111.15K!").isPresent(), "EU formatting");
+        for (String rejected : new String[] {"[Clan] Player: " + english, "Player: " + english,
+                "You killed boss Slime and gained $111.15K", "You killed player Player and gained $-1K",
+                "You killed player Player and gained $111.15K for a message"})
+            check(PlayerKillParser.parse(rejected).isEmpty(), "Reject EU player chat or invalid kill");
         Path directory = Files.createDirectories(Path.of(args[0]));
         Path file = Files.createTempFile(directory, "kills-", ".properties");
         var stats = new RewardStatistics(file, error -> { throw new AssertionError(error); },

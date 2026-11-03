@@ -42,6 +42,28 @@ public final class RewardStatisticsChecks {
         parsed("+ 250", MONEY, "250");
         parsed("+\u00a01\u202f234 очка клана", CLAN_POINTS, "1234");
         parsed("+ 2,15M", MONEY, "2150000");
+        parsed("+ 130.28B(36% bonus)", MONEY, "130280000000");
+        parsed("+ 30.1B(36% bonus)", MONEY, "30100000000");
+        parsed("+ 121\uE365", SHARDS, "121");
+        parsed("+ 1 token", TOKENS, "1");
+        parsed("+ 3 tokens", TOKENS, "3");
+        parsed("+ 1 nether token", INFERNAL_TOKENS, "1");
+        parsed("+ 5 nether tokens", INFERNAL_TOKENS, "5");
+        parsed("+ 1 ender token", END_TOKENS, "1");
+        parsed("+ 5 ender tokens", END_TOKENS, "5");
+        parsed("+ Clan 90 points", CLAN_POINTS, "90");
+        parsed("+ Clan 1 point", CLAN_POINTS, "1");
+        parsed("+ Clan 11 XP", CLAN_EXPERIENCE, "11");
+        parsed("+ Clan 0 XP", CLAN_EXPERIENCE, "0");
+        parsed("+ Clan 6 Gold (15% bonus)", CLAN_GOLD, "6");
+        parsed("6 Clan Gold", CLAN_GOLD, "6");
+        parsed("3 Clan XP", CLAN_EXPERIENCE, "3");
+        parsed("+ 3 Clan points", CLAN_POINTS, "3");
+        for (String text : new String[]{"+4 Cursed Tokens", "+3 Catacombs Dungeon XP", "+ Rune Case",
+                "[Clan] Player: + 5 ender tokens", "Player: + Clan 90 points", "5 nether tokens",
+                "+ 1.5 ender tokens", "+ Clan 5K points", "+ Clan 5", "+ 5 clan tokens",
+                "You killed player Player and gained $111.15K"})
+            check(RewardMessageParser.parse(text).isEmpty(), "Reject EU unrelated reward: " + text);
         for (String text : new String[]{"Игрок: + 3.64B", "+ 1 меч", "- 5 золота клана", "6 очков клана", "250",
                 "+ 1.5 жетона", "+ 5K очков клана", "Награды за босса", "+ 5 опыта персонажа",
                 "+ 1 алмазный жетон", "1 адский жетон"}) {
@@ -103,6 +125,25 @@ public final class RewardStatisticsChecks {
         stats.connect("other.example.com");
         check(stats.current().tokens == 2 && stats.current().infernalTokens == 4
                 && stats.current().endTokens == 5, "other server survives resets");
+        stats.connect("neo.diamondworld.gg");
+        stats.receive("Your reward for eliminating Hydra boss (33107\uE35E):\n+ 130.28B(36% bonus)\n+ 121\uE365\n+ 3 tokens\n+ Clan 90 points\n+ Clan 11 XP\n+ Rune Case");
+        stats.receive("Your reward for eliminating Cyclops boss (1049\uE35E):\n+ 78.83B(36% bonus)\n+ 66\uE365\n+ 1 token\n+ Clan 52 points\n+ Clan 6 XP\n+ Clan 6 Gold (15% bonus)");
+        stats.receive("+ 5 nether tokens\n+ 5 ender tokens\n6 Clan Gold\n3 Clan XP\nPrayer successful");
+        check(stats.current().money.compareTo(new BigDecimal("209110000000")) == 0
+                && stats.current().shards == 187 && stats.current().tokens == 4
+                && stats.current().infernalTokens == 5 && stats.current().endTokens == 5
+                && stats.current().clanPoints == 142 && stats.current().clanExperience == 20
+                && stats.current().clanGold == 12, "EU reward batches and separate clan payouts");
+        stats.receive("You killed player Player and gained $111.15K");
+        check(stats.current().kills == 1 && stats.current().money.compareTo(new BigDecimal("209110000000")) == 0,
+                "EU kill confirmations do not credit boss money");
+        stats = new RewardStatistics(file, error -> { throw new AssertionError(error); });
+        stats.connect("neo.diamondworld.gg");
+        check(stats.current().tokens == 4 && stats.current().clanGold == 12 && stats.current().kills == 1,
+                "EU statistics persist across restart");
+        stats.connect("play.example.com");
+        check(stats.current().tokens == 0 && stats.current().kills == 0,
+                "EU statistics do not change the original server");
         Files.delete(file);
         System.out.println("Reward statistics checks passed: " + checks);
     }

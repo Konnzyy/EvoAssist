@@ -9,8 +9,10 @@ import ru.dargen.evoplus.api.setting.SettingContainer;
 import ru.dargen.evoplus.api.setting.type.WidgetElement;
 
 public final class EvoPlusWidget implements WidgetRenderer {
-    public record Content(String texture, int iconSize, List<String> lines) {
+    public record Content(String texture, int iconSize, List<String> lines, Object item) {
+        public Content(String texture, int iconSize, List<String> lines) { this(texture, iconSize, lines, null); }
         public Content { lines = List.copyOf(lines); }
+        public Content withItem(Object item) { return new Content(texture, iconSize, lines, item); }
     }
 
     private final Supplier<Content> content;
@@ -38,8 +40,17 @@ public final class EvoPlusWidget implements WidgetRenderer {
         int height = Math.max(value.iconSize(), textHeight) + 2;
         double textY = (height - textHeight) / 2.0;
         element.size(textX + textWidth + 2, height);
-        context.texture(value.texture(), 0, Math.max(0, (height - value.iconSize()) / 2.0),
-                value.iconSize(), value.iconSize());
+        if (value.item() == null) {
+            context.texture(value.texture(), 0, Math.max(0, (height - value.iconSize()) / 2.0),
+                    value.iconSize(), value.iconSize());
+        } else {
+            context.push();
+            try {
+                context.translate(0, Math.max(0, (height - value.iconSize()) / 2.0));
+                context.scale(value.iconSize() / 16.0, value.iconSize() / 16.0);
+                context.item(value.item(), 0, 0);
+            } finally { context.pop(); }
+        }
         for (int i = 0; i < value.lines().size(); i++) {
             context.text(value.lines().get(i), textX, textY + i * lineStep, 0xFFFFFFFF, true);
         }

@@ -7,6 +7,8 @@ import com.konzy.evo_assist.client.compat.evoplus.EvoPlusIntegration;
 import com.konzy.evo_assist.client.config.ConfigFishing;
 import com.konzy.evo_assist.client.features.fishing.FishingData.World;
 import java.util.EnumMap;
+import java.math.BigDecimal;
+import com.konzy.evo_assist.client.util.NumberFormats;
 import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -20,7 +22,7 @@ public final class FishingInventory {
     public static FishingGoals goals() {
         if (goals == null) goals = new FishingGoals(FabricLoader.getInstance().getConfigDir()
                 .resolve("evoassist_fishing_goals.properties"),
-                goal -> EvoPlusIntegration.notifyFishingGoal(tr("evoassist.fishing.complete", goal.targetExperience())),
+                goal -> EvoPlusIntegration.notifyFishingGoal(tr("evoassist.fishing.complete", NumberFormats.notification(BigDecimal.valueOf(goal.targetExperience())))),
                 error -> EvoAssistClient.logger.warn("Could not update fishing goals", error));
         return goals;
     }

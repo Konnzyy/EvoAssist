@@ -27,6 +27,24 @@ public final class NumberFormats {
         return value.toPlainString() + UNITS[unit];
     }
 
+    // Notification amounts use the usual rounding without insignificant decimal zeros.
+    public static String notification(BigDecimal amount) {
+        String formatted = compact(amount);
+        char last = formatted.charAt(formatted.length() - 1);
+        boolean unit = Character.isLetter(last);
+        String value = unit ? formatted.substring(0, formatted.length() - 1) : formatted;
+        return new BigDecimal(value).stripTrailingZeros().toPlainString() + (unit ? String.valueOf(last) : "");
+    }
+
+    // Upper bounds must never round up beyond the actual accepted maximum.
+    public static String limit(BigDecimal amount) {
+        int unit = 0;
+        while (unit + 1 < UNITS.length && amount.abs().compareTo(THOUSAND) >= 0) {
+            amount = amount.movePointLeft(3); unit++;
+        }
+        return (unit == 0 ? amount : amount.setScale(2, RoundingMode.DOWN)).stripTrailingZeros().toPlainString() + UNITS[unit];
+    }
+
     public static long parseReward(String text) {
         try {
             return GoalAmount.parse(text.replace(',', '.'), false)

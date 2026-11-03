@@ -28,7 +28,6 @@ public final class GoalChanges {
     public void edit(String id, String value) { drafts.put(id, normalize(id, value)); }
     public void discard(String id) { drafts.remove(id); }
 
-    /** An explicitly confirmed reset applies immediately, without affecting other drafts. */
     public void reset(String id) {
         drafts.remove(id);
         Target target = targets.get(id);
@@ -51,7 +50,7 @@ public final class GoalChanges {
             persisted.run();
         };
         if (changes.stream().anyMatch(change -> targets.get(change.id()).resetsProgress().test(change.next()))) {
-            // Non-goal settings were already changed through bind; cancelling a goal must still save them.
+            // Non-goal settings were already changed through bind.
             persisted.run();
             confirm.accept(List.copyOf(changes), apply);
         } else apply.run();

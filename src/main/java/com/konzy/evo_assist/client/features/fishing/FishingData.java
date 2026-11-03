@@ -31,7 +31,7 @@ public final class FishingData {
 
     private static final Pattern COLOR = Pattern.compile("§.");
     private static final Pattern BUCKET_EXPERIENCE = Pattern.compile(
-            "опыта?\\s+питомца\\s+в\\s+ведре\\s*:\\s*([0-9][0-9 ,._]*)\\s*/\\s*([0-9][0-9 ,._]*)");
+            "(?:опыта?\\s+питомца\\s+в\\s+ведре|bucket\\s+pet\\s+experience)\\s*:\\s*([0-9][0-9 ,._]*)\\s*/\\s*([0-9][0-9 ,._]*)");
     private static final Map<String, Fish> FISH = new HashMap<>();
     private static final long[][] LEVELS = new long[Rarity.values().length][MAX_LEVEL];
 
@@ -44,7 +44,7 @@ public final class FishingData {
             while ((line = reader.readLine()) != null) {
                 if (line.isBlank()) continue;
                 String[] row = line.split(",", -1);
-                if (row.length != 7) throw new IOException("Invalid fishing data row");
+                if (row.length != 8) throw new IOException("Invalid fishing data row");
                 if (row[0].equals("Рыба")) {
                     World world = switch (row[1]) {
                         case "Обычный мир" -> World.OVERWORLD;
@@ -53,8 +53,12 @@ public final class FishingData {
                         default -> throw new IOException("Invalid fish world");
                     };
                     long experience = Long.parseLong(row[6]);
-                    if (experience <= 0 || FISH.put(normalize(row[5]), new Fish(world, experience)) != null)
-                        throw new IOException("Invalid or duplicate fish value");
+                    if (experience <= 0) throw new IOException("Invalid fish experience");
+                    Fish fish = new Fish(world, experience);
+                    for (String name : new String[] {row[5], row[7]}) {
+                        if (name.isBlank() || FISH.put(normalize(name), fish) != null)
+                            throw new IOException("Invalid or duplicate fish name");
+                    }
                 } else if (row[0].equals("Уровень питомца")) {
                     Rarity rarity = switch (row[2]) {
                         case "Обычный" -> Rarity.COMMON;
@@ -96,7 +100,7 @@ public final class FishingData {
         return nextLevelExperience(rarity, targetLevel - 1) - currentExperience;
     }
 
-    /** Each world's first pet level starts a fresh experience scale. */
+    // Each world's first pet level starts a fresh experience scale.
     public static long minimumExperience(World world, Rarity rarity, int currentLevel) {
         checkLevel(world, currentLevel);
         return currentLevel == world.firstLevel() ? 0 : nextLevelExperience(rarity, currentLevel - 1);
@@ -127,7 +131,6 @@ public final class FishingData {
             throw new IllegalArgumentException("Pet level is outside the selected world");
     }
 
-    /** Name matching intentionally supports the server's Russian item names. */
     public static ItemExperience itemExperience(String name, int count, List<String> lore, boolean includeBuckets) {
         if (count <= 0) return null;
         String normalized = normalize(name);
@@ -135,9 +138,9 @@ public final class FishingData {
         if (fish != null) return new ItemExperience(fish.world(), multiply(fish.experience(), count));
         if (!includeBuckets) return null;
         World bucket = switch (normalized.replaceAll("[!.]+$", "").strip()) {
-            case "ведро для рыбы" -> World.OVERWORLD;
-            case "ведро для адской рыбы" -> World.NETHER;
-            case "ведро для эндер рыбы", "ведро для эндер-рыбы", "ведро для эндской рыбы" -> World.END;
+            case "ведро для рыбы", "fish bucket" -> World.OVERWORLD;
+            case "ведро для адской рыбы", "nether fish bucket" -> World.NETHER;
+            case "ведро для эндер рыбы", "ведро для эндер-рыбы", "ведро для эндской рыбы", "ender fish bucket" -> World.END;
             default -> null;
         };
         if (bucket == null) return null;

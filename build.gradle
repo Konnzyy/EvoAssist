@@ -15,7 +15,6 @@ repositories {
     maven { url = "https://jitpack.io"; content { includeGroup "com.github.evo-plus" } }
     maven { url = "https://api.modrinth.com/maven"; content { includeGroup "maven.modrinth" } }
     mavenCentral()
-    maven { url = "https://maven.terraformersmc.com/releases/" }
     // Add repositories to retrieve artifacts from in here.
     // You should only use this when depending on other mods because
     // Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
@@ -36,8 +35,6 @@ dependencies {
     // Development runtime only: these mods are installed separately by players.
     runtimeOnly "maven.modrinth:evoplus:${project.evo_plus_min_version}"
     runtimeOnly "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
-    compileOnly "com.terraformersmc:modmenu:20.0.3"
-    runtimeOnly "com.terraformersmc:modmenu:20.0.3"
     // To change the versions see the gradle.properties file
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -242,3 +239,48 @@ tasks.register('checkMiningIncome', JavaExec) {
     mainClass = 'com.konzy.evo_assist.client.features.mine.MiningIncomeChecks'
 }
 tasks.named('check') { dependsOn 'checkFishingControls', 'checkMiningIncome' }
+
+tasks.register('checkMiningTempo', JavaExec) {
+    dependsOn compileRewardChecks
+    classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
+    mainClass = 'com.konzy.evo_assist.client.features.mine.blockPH.MiningTempoChecks'
+    args layout.buildDirectory.dir('reward-checks').get().asFile.absolutePath
+}
+tasks.register('checkFishingDraft', JavaExec) {
+    dependsOn compileRewardChecks
+    classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
+    mainClass = 'com.konzy.evo_assist.client.compat.evoplus.FishingGoalDraftChecks'
+    args layout.buildDirectory.dir('reward-checks').get().asFile.absolutePath
+}
+tasks.named('check') { dependsOn 'checkMiningTempo', 'checkFishingDraft' }
+
+tasks.register('checkConfigStorage', JavaExec) {
+    dependsOn compileRewardChecks
+    classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory }, configurations.compileClasspath)
+    mainClass = 'com.konzy.evo_assist.client.config.ConfigStorageChecks'
+}
+tasks.named('check') { dependsOn 'checkConfigStorage' }
+
+tasks.register('checkChatAppearance', JavaExec) {
+    dependsOn compileRewardChecks
+    classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
+    mainClass = 'com.konzy.evo_assist.client.config.ChatAppearanceChecks'
+}
+
+tasks.named('check') { dependsOn 'checkChatAppearance' }
+
+tasks.register('checkChatGradient', JavaExec) {
+    dependsOn compileRewardChecks
+    classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
+    mainClass = 'com.konzy.evo_assist.client.features.chat.ChatGradientChecks'
+}
+
+tasks.named('check') { dependsOn 'checkChatGradient' }
+
+tasks.register('checkHunting', JavaExec) {
+    dependsOn compileRewardChecks
+    classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
+    mainClass = 'com.konzy.evo_assist.client.features.hunting.HuntingChecks'
+    args layout.buildDirectory.dir('huntingChecks').get().asFile.absolutePath
+}
+tasks.named('check') { dependsOn 'checkHunting' }

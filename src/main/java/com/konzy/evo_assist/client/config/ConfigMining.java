@@ -8,6 +8,19 @@ import java.util.Arrays;
 
 @Category("Шахта")
 public final class ConfigMining {
+    public enum RateMode {
+        WITH_IDLE("evoassist.ui.rateMode.withIdle"), ACTIVE("evoassist.ui.rateMode.active");
+        private final String label;
+        RateMode(String label) { this.label = label; }
+        public String label() { return label; }
+    }
+    @ConfigEntry(id = "rateMode", translation = "evoassist.ui.rateMode.title")
+    public static RateMode rateMode = RateMode.WITH_IDLE;
+    @ConfigEntry(id = "showMiningMoney", translation = "evoassist.ui.showMiningMoney.title")
+    public static boolean showMoney = true;
+    @ConfigEntry(id = "showMiningShards", translation = "evoassist.ui.showMiningShards.title")
+    public static boolean showShards = true;
+
     @ConfigEntry(id = "bphWidgetAllowed", translation = "evoassist.ui.allowed.title")
     public static IncomeSource[] incomeSources = IncomeSource.values();
     public static boolean includes(IncomeSource source) {

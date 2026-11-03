@@ -79,6 +79,7 @@ public final class MiningStatistics {
     private final LongSupplier clock;
     private final Map<String, Totals> servers = new HashMap<>();
     private final Map<String, Window> windows = new HashMap<>();
+    private final Map<String, MiningTempo> tempos = new HashMap<>();
     private String currentServer = "";
     private boolean connected, dirty;
     private long lastSavedAt;
@@ -121,7 +122,9 @@ public final class MiningStatistics {
         totals.blocks = add(totals.blocks, blocks);
         totals.money = add(totals.money, money);
         totals.shards = add(totals.shards, shards);
-        windows.computeIfAbsent(currentServer, _ -> new Window()).record(clock.getAsLong(), blocks, money, shards);
+        long now = clock.getAsLong();
+        windows.computeIfAbsent(currentServer, _ -> new Window()).record(now, blocks, money, shards);
+        tempos.computeIfAbsent(currentServer, _ -> new MiningTempo()).record(now, blocks, money, shards);
         dirty = true;
     }
 
@@ -140,6 +143,12 @@ public final class MiningStatistics {
         return window == null ? new Rates(0, 0, 0) : window.rates(clock.getAsLong());
     }
 
+    public Rates rates(boolean activeTime) {
+        if (!activeTime) return rates();
+        MiningTempo tempo = tempos.get(currentServer);
+        return tempo == null ? new Rates(0, 0, 0) : tempo.rates(clock.getAsLong());
+    }
+
     public void tick() {
         if (dirty && clock.getAsLong() - lastSavedAt >= SAVE_INTERVAL_MS) save();
     }
@@ -147,6 +156,7 @@ public final class MiningStatistics {
     public void reset() {
         servers.put(currentServer, new Totals());
         windows.remove(currentServer);
+        tempos.remove(currentServer);
         dirty = true;
         save();
     }
