@@ -4,11 +4,13 @@ import static com.konzy.evo_assist.client.util.Texts.tr;
 import com.konzy.evo_assist.client.EvoAssistClient;
 import com.konzy.evo_assist.client.config.ConfigMining;
 import com.konzy.evo_assist.client.config.ConfigClan;
-import com.konzy.evo_assist.client.features.mine.MiningGoals;
+import com.konzy.evo_assist.client.compat.evoplus.EvoPlusIntegration;
+import com.konzy.evo_assist.client.features.DailyStatisticsReset;
+import com.konzy.evo_assist.client.features.StatisticsScope;
 import com.konzy.evo_assist.client.features.rewards.RewardMessageParser;
 import com.konzy.evo_assist.client.util.GoalAmount;
 import com.konzy.evo_assist.client.util.NumberFormats;
-import net.fabricmc.loader.api.FabricLoader;
+import com.konzy.evo_assist.client.config.EvoAssistFiles;
 import java.io.*;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -60,8 +62,10 @@ public final class AdditionalGoals {
     private final Function<Type, String> targets;
     private final BiConsumer<Type, String> notify;
     private final Consumer<Exception> reportError;
-    private final EnumMap<Type, Goal> mining = new EnumMap<>(Type.class);
+    private final EnumMap<Type, Goal> legacyMining = newGoals(false);
+    private final Map<String, EnumMap<Type, Goal>> miningModes = new HashMap<>();
     private final Map<String, EnumMap<Type, Goal>> clans = new HashMap<>();
+    private final Map<String, Long> dailyResetDays = new HashMap<>();
     private String currentServer = "";
     private boolean connected;
     private long lastSave;
@@ -72,19 +76,14 @@ public final class AdditionalGoals {
         this.targets = targets;
         this.notify = notify;
         this.reportError = reportError;
-        mining.put(Type.MONEY, new Goal());
-        mining.put(Type.SHARDS, new Goal());
         load();
         syncTargets();
     }
 
     public static AdditionalGoals getInstance() {
         if (instance == null) instance = new AdditionalGoals(
-                FabricLoader.getInstance().getConfigDir().resolve("evoassist_additional_goals.properties"),
-                AdditionalGoals::configuredTarget, (type, message) -> {
-                    if (type.clan ? ConfigClan.goalNotifications : ConfigMining.goalNotifications)
-                        MiningGoals.getInstance().showNotice(message, type.clan);
-                },
+                EvoAssistFiles.resolve(EvoAssistFiles.ADDITIONAL_GOALS),
+                AdditionalGoals::configuredTarget, (type, message) -> EvoPlusIntegration.notifyGoal(message, type.clan),
                 error -> EvoAssistClient.logger.warn("Could not update goals", error));
         return instance;
     }
@@ -130,18 +129,32 @@ public final class AdditionalGoals {
         return changed;
     }
 
-    private EnumMap<Type, Goal> clanGoals() {
-        return clans.computeIfAbsent(currentServer, _ -> {
-            var result = new EnumMap<Type, Goal>(Type.class);
-            for (Type type : Type.values()) if (type.clan) result.put(type, new Goal());
-            return result;
-        });
+    private static EnumMap<Type, Goal> newGoals(boolean clan) {
+        var result = new EnumMap<Type, Goal>(Type.class);
+        for (Type type : Type.values()) if (type.clan == clan) result.put(type, new Goal());
+        return result;
     }
 
-    public Goal goal(Type type) { return type.clan ? clanGoals().get(type) : mining.get(type); }
+    private EnumMap<Type, Goal> clanGoals() {
+        return clans.computeIfAbsent(currentServer, ignored -> StatisticsScope.isModeKey(currentServer)
+                ? initialModeGoals(true) : newGoals(true));
+    }
+
+    private EnumMap<Type, Goal> miningGoals() {
+        return StatisticsScope.isModeKey(currentServer)
+                ? miningModes.computeIfAbsent(currentServer, ignored -> initialModeGoals(false)) : legacyMining;
+    }
+
+    private EnumMap<Type, Goal> initialModeGoals(boolean clan) {
+        var goals = newGoals(clan);
+        goals.forEach((type, goal) -> goal.target = legacyTarget(type));
+        return goals;
+    }
+
+    public Goal goal(Type type) { return (type.clan ? clanGoals() : miningGoals()).get(type); }
     public boolean connected() { return connected; }
     public boolean hasProgress(boolean clan) {
-        return (clan ? clanGoals() : mining).values().stream().anyMatch(Goal::hasProgress);
+        return (clan ? clanGoals() : miningGoals()).values().stream().anyMatch(Goal::hasProgress);
     }
     public static String format(Type type, BigDecimal amount) {
         return type.clan ? RewardMessageParser.whole(amount.longValueExact()) : GoalAmount.format(amount);
@@ -151,22 +164,29 @@ public final class AdditionalGoals {
         currentServer = address.strip().toLowerCase(Locale.ROOT);
         if (currentServer.endsWith(":25565")) currentServer = currentServer.substring(0, currentServer.length() - 6);
         connected = !currentServer.isEmpty();
+        miningGoals();
+        clanGoals();
         syncTargets();
         save();
     }
 
-    public void disconnect() { save(); connected = false; }
+    public void disconnect() {
+        connected = false;
+        if (StatisticsScope.isModeKey(currentServer)) currentServer = "";
+        save();
+    }
 
-    private BigDecimal target(Type type) {
+    private BigDecimal legacyTarget(Type type) {
         try { return GoalAmount.parse(targets.apply(type), type.whole()).min(type.maximum()); }
         catch (IllegalArgumentException error) { return BigDecimal.ZERO; }
     }
 
     public void syncTargets() {
+        if (StatisticsScope.isModeKey(currentServer)) return;
         boolean changed = false;
         for (Type type : Type.values()) {
             Goal goal = goal(type);
-            BigDecimal target = target(type);
+            BigDecimal target = legacyTarget(type);
             if (goal.target.compareTo(target) != 0) {
                 if (goal.target.compareTo(type.maximum()) > 0 && target.compareTo(type.maximum()) == 0) {
                     goal.target = target;
@@ -180,7 +200,34 @@ public final class AdditionalGoals {
     }
 
     public void reset(boolean clan) {
-        for (Type type : Type.values()) if (type.clan == clan) goal(type).reset(target(type));
+        var goals = clan ? clanGoals() : miningGoals();
+        boolean scoped = StatisticsScope.isModeKey(currentServer);
+        goals.forEach((type, goal) -> goal.reset(scoped ? goal.target : legacyTarget(type)));
+        save();
+    }
+
+    public long lastDailyResetDay(String key) { return dailyResetDays.getOrDefault(key, Long.MIN_VALUE); }
+
+    public boolean resetDaily(long day) {
+        if (!connected || !StatisticsScope.isModeKey(currentServer) || day <= lastDailyResetDay(currentServer)) return false;
+        boolean hadProgress = hasProgress(false) || hasProgress(true);
+        miningGoals().values().forEach(goal -> goal.reset(goal.target));
+        clanGoals().values().forEach(goal -> goal.reset(goal.target));
+        dailyResetDays.put(currentServer, day);
+        save();
+        return hadProgress;
+    }
+
+    public void setTarget(Type type, BigDecimal target) {
+        Goal goal = goal(type);
+        if (goal.target.compareTo(target) == 0) return;
+        goal.reset(target);
+        save();
+    }
+
+    public void resetProgress(Type type) {
+        Goal goal = goal(type);
+        goal.reset(goal.target);
         save();
     }
 
@@ -202,7 +249,7 @@ public final class AdditionalGoals {
 
     public void blockBroken() {
         syncTargets();
-        for (Goal goal : mining.values()) if (goal.running()) {
+        for (Goal goal : miningGoals().values()) if (goal.running()) {
             goal.blocks++;
         }
         savePeriodically();
@@ -212,7 +259,7 @@ public final class AdditionalGoals {
         if (amount <= 0) return;
         syncTargets();
         BigDecimal value = BigDecimal.valueOf(amount);
-        for (Goal goal : mining.values()) if (goal.running()) goal.money = goal.money.add(value);
+        for (Goal goal : miningGoals().values()) if (goal.running()) goal.money = goal.money.add(value);
         advance(Type.MONEY, value);
         savePeriodically();
     }
@@ -220,7 +267,7 @@ public final class AdditionalGoals {
     public void shardsEarned(long amount) {
         if (amount <= 0) return;
         syncTargets();
-        for (Goal goal : mining.values()) if (goal.running()) goal.shards += amount;
+        for (Goal goal : miningGoals().values()) if (goal.running()) goal.shards += amount;
         advance(Type.SHARDS, BigDecimal.valueOf(amount));
         savePeriodically();
     }
@@ -230,7 +277,7 @@ public final class AdditionalGoals {
     public void activeMillis(long millis) {
         if (millis <= 0) return;
         syncTargets();
-        for (Goal goal : mining.values()) if (goal.running()) goal.activeMillis += millis;
+        for (Goal goal : miningGoals().values()) if (goal.running()) goal.activeMillis += millis;
         savePeriodically();
     }
 
@@ -253,7 +300,13 @@ public final class AdditionalGoals {
     public void save() {
         Properties values = new Properties();
         values.setProperty("lastServer", currentServer);
-        mining.forEach((type, goal) -> store(values, "mining." + type.name(), goal));
+        legacyMining.forEach((type, goal) -> store(values, "mining." + type.name(), goal));
+        miningModes.forEach((key, goals) -> {
+            String prefix = "mode." + key + ".";
+            goals.forEach((type, goal) -> store(values, prefix + type.name(), goal));
+            Long day = dailyResetDays.get(key);
+            if (day != null) values.setProperty(prefix + "dailyResetDay", day.toString());
+        });
         clans.forEach((server, goals) -> {
             if (server.isEmpty()) return;
             String prefix = "server." + Base64.getUrlEncoder().withoutPadding()
@@ -277,7 +330,19 @@ public final class AdditionalGoals {
         try (InputStream in = Files.newInputStream(file)) {
             values.load(in);
             currentServer = values.getProperty("lastServer", "");
-            mining.forEach((type, goal) -> restore(values, "mining." + type.name(), goal));
+            if (StatisticsScope.isModeKey(currentServer)) currentServer = "";
+            legacyMining.forEach((type, goal) -> restore(values, "mining." + type.name(), goal));
+            for (String property : values.stringPropertyNames()) {
+                if (!property.startsWith("mode.") || !property.endsWith(".MONEY.target")) continue;
+                String key = property.substring("mode.".length(), property.length() - ".MONEY.target".length());
+                if (!StatisticsScope.isModeKey(key)) continue;
+                String prefix = "mode." + key + ".";
+                var goals = newGoals(false);
+                goals.forEach((type, goal) -> restoreModeGoal(values, prefix + type.name(), type, goal));
+                miningModes.put(key, goals);
+                long day = DailyStatisticsReset.savedDay(values.getProperty(prefix + "dailyResetDay"));
+                if (day != Long.MIN_VALUE) dailyResetDays.put(key, day);
+            }
             for (String key : values.stringPropertyNames()) {
                 if (!key.startsWith("server.") || !key.endsWith(".address")) continue;
                 String server = values.getProperty(key);
@@ -285,12 +350,24 @@ public final class AdditionalGoals {
                 var goals = new EnumMap<Type, Goal>(Type.class);
                 for (Type type : Type.values()) if (type.clan) {
                     Goal goal = new Goal();
-                    restore(values, prefix + type.name(), goal);
+                    if (StatisticsScope.isModeKey(server)) restoreModeGoal(values, prefix + type.name(), type, goal);
+                    else restore(values, prefix + type.name(), goal);
                     goals.put(type, goal);
                 }
                 clans.put(server, goals);
             }
         } catch (IOException | NumberFormatException error) { reportError.accept(error); }
+    }
+
+    private void restoreModeGoal(Properties values, String prefix, Type type, Goal goal) {
+        restore(values, prefix, goal);
+        if (!values.containsKey(prefix + ".target")) {
+            goal.target = legacyTarget(type);
+        } else if (goal.target.compareTo(type.maximum()) > 0) {
+            goal.target = type.maximum();
+            goal.progress = goal.progress.min(goal.target);
+            goal.complete = goal.progress.compareTo(goal.target) >= 0;
+        }
     }
 
     private static void store(Properties values, String prefix, Goal goal) {

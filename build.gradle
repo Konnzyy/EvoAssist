@@ -4,6 +4,17 @@ plugins {
 }
 
 version = project.mod_version
+def localCheckSources = fileTree('checks') { include '**/*.java' }
+def hasLocalChecks = !localCheckSources.isEmpty()
+def localCheckTasks = tasks.withType(JavaExec).matching { it.name.startsWith('check') }
+localCheckTasks.configureEach {
+    onlyIf('local check sources are available') { hasLocalChecks }
+    workingDir layout.buildDirectory.dir("checks/" + name).get().asFile
+    doFirst { workingDir.mkdirs() }
+}
+if (hasLocalChecks) {
+    tasks.named('check') { dependsOn localCheckTasks }
+}
 group = project.maven_group
 
 base {
@@ -101,7 +112,7 @@ java {
 
 // These checks exercise parsing and persistence without starting Minecraft.
 def compileRewardChecks = tasks.register('compileRewardChecks', JavaCompile) {
-    source = fileTree('checks') { include '**/*.java' }
+    source = localCheckSources
     classpath = sourceSets.main.output + configurations.compileClasspath
     destinationDirectory = layout.buildDirectory.dir('classes/rewardChecks')
     options.encoding = 'UTF-8'
@@ -115,16 +126,12 @@ tasks.register('checkRewardStatistics', JavaExec) {
     args layout.buildDirectory.dir('rewardChecks').get().asFile.absolutePath
 }
 
-tasks.named('check') { dependsOn 'checkRewardStatistics' }
-
 tasks.register('checkPlayerKills', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
     mainClass = 'com.konzy.evo_assist.client.features.rewards.PlayerKillChecks'
     args layout.buildDirectory.dir('killChecks').get().asFile.absolutePath
 }
-
-tasks.named('check') { dependsOn 'checkPlayerKills' }
 
 tasks.register('checkAdditionalGoals', JavaExec) {
     dependsOn compileRewardChecks
@@ -133,15 +140,11 @@ tasks.register('checkAdditionalGoals', JavaExec) {
     args layout.buildDirectory.dir('goalChecks').get().asFile.absolutePath
 }
 
-tasks.named('check') { dependsOn 'checkAdditionalGoals' }
-
 tasks.register('checkLocalization', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
     mainClass = 'com.konzy.evo_assist.client.util.LocalizationChecks'
 }
-
-tasks.named('check') { dependsOn 'checkLocalization' }
 
 tasks.register('checkMiningStatistics', JavaExec) {
     dependsOn compileRewardChecks
@@ -149,8 +152,6 @@ tasks.register('checkMiningStatistics', JavaExec) {
     mainClass = 'com.konzy.evo_assist.client.features.mine.blockPH.MiningStatisticsChecks'
     args layout.buildDirectory.dir('miningChecks').get().asFile.absolutePath
 }
-
-tasks.named('check') { dependsOn 'checkMiningStatistics' }
 
 tasks.register('checkEvoPlusIntegration', JavaExec) {
     dependsOn compileRewardChecks
@@ -160,8 +161,6 @@ tasks.register('checkEvoPlusIntegration', JavaExec) {
     workingDir layout.buildDirectory.dir('evoPlusChecks').get().asFile
     doFirst { workingDir.mkdirs() }
 }
-
-tasks.named('check') { dependsOn 'checkEvoPlusIntegration' }
 
 jar {
     from("LICENSE.txt") {
@@ -209,15 +208,11 @@ tasks.register('checkGoalEditing', JavaExec) {
     mainClass = 'com.konzy.evo_assist.client.compat.evoplus.GoalChangesChecks'
 }
 
-tasks.named('check') { dependsOn 'checkConfirmedMining', 'checkGoalEditing' }
-
 tasks.register('checkServerConfirmedBreaks', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory }, configurations.compileClasspath)
     mainClass = 'com.konzy.evo_assist.client.features.mine.blockPH.ServerConfirmedBlockBreaksChecks'
 }
-
-tasks.named('check') { dependsOn 'checkServerConfirmedBreaks' }
 
 tasks.register('checkFishing', JavaExec) {
     dependsOn compileRewardChecks
@@ -225,8 +220,6 @@ tasks.register('checkFishing', JavaExec) {
     mainClass = 'com.konzy.evo_assist.client.features.fishing.FishingChecks'
     args layout.buildDirectory.dir('fishingChecks').get().asFile.absolutePath
 }
-
-tasks.named('check') { dependsOn 'checkFishing' }
 
 tasks.register('checkFishingControls', JavaExec) {
     dependsOn compileRewardChecks
@@ -238,8 +231,6 @@ tasks.register('checkMiningIncome', JavaExec) {
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
     mainClass = 'com.konzy.evo_assist.client.features.mine.MiningIncomeChecks'
 }
-tasks.named('check') { dependsOn 'checkFishingControls', 'checkMiningIncome' }
-
 tasks.register('checkMiningTempo', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
@@ -252,22 +243,17 @@ tasks.register('checkFishingDraft', JavaExec) {
     mainClass = 'com.konzy.evo_assist.client.compat.evoplus.FishingGoalDraftChecks'
     args layout.buildDirectory.dir('reward-checks').get().asFile.absolutePath
 }
-tasks.named('check') { dependsOn 'checkMiningTempo', 'checkFishingDraft' }
-
 tasks.register('checkConfigStorage', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory }, configurations.compileClasspath)
     mainClass = 'com.konzy.evo_assist.client.config.ConfigStorageChecks'
+    args layout.buildDirectory.dir('configChecks').get().asFile.absolutePath
 }
-tasks.named('check') { dependsOn 'checkConfigStorage' }
-
 tasks.register('checkChatAppearance', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
     mainClass = 'com.konzy.evo_assist.client.config.ChatAppearanceChecks'
 }
-
-tasks.named('check') { dependsOn 'checkChatAppearance' }
 
 tasks.register('checkChatGradient', JavaExec) {
     dependsOn compileRewardChecks
@@ -275,12 +261,9 @@ tasks.register('checkChatGradient', JavaExec) {
     mainClass = 'com.konzy.evo_assist.client.features.chat.ChatGradientChecks'
 }
 
-tasks.named('check') { dependsOn 'checkChatGradient' }
-
 tasks.register('checkHunting', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
     mainClass = 'com.konzy.evo_assist.client.features.hunting.HuntingChecks'
     args layout.buildDirectory.dir('huntingChecks').get().asFile.absolutePath
 }
-tasks.named('check') { dependsOn 'checkHunting' }

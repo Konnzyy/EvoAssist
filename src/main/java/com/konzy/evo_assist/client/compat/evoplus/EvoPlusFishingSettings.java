@@ -92,7 +92,7 @@ final class EvoPlusFishingSettings {
                 World.OVERWORLD, World::label)).description("evoassist.fishing.world.hint");
         custom.custom("experience_control", "evoassist.fishing.customExperience", api -> GoalTargetControl.create(
                 api, "evoassist.ui.reset", true, draft::target, draft::target,
-                EvoPlusFishingSettings::validTarget, this::resetCustom,
+                EvoPlusFishingSettings::validTarget, draft::hasTarget, this::resetCustom,
                 () -> GoalInputs.tooltip(java.math.BigDecimal.valueOf(
                         com.konzy.evo_assist.client.features.fishing.FishingGoals.MAX_CUSTOM_EXPERIENCE), "1.5M")))
                 .description("evoassist.fishing.customExperience.hint");
@@ -101,21 +101,34 @@ final class EvoPlusFishingSettings {
         general.toggle("include_buckets", "evoassist.fishing.includeBuckets", true)
                 .description("evoassist.fishing.includeBuckets.hint")
                 .bind(() -> ConfigFishing.includeBuckets, value -> ConfigFishing.includeBuckets = value);
-        general.toggle("notifications", "evoassist.ui.goalNotifications.title", true)
-                .description("evoassist.fishing.notifications.hint")
-                .bind(() -> ConfigFishing.goalNotifications, value -> ConfigFishing.goalNotifications = value);
-        general.button("clear_goal", "evoassist.fishing.clear", "evoassist.ui.reset", () -> {
-            var goals = FishingInventory.goals();
-            if (goals.goal() == null) return;
-            var window = ui.window("evoassist.ui.confirmReset", 380, 280, true, true);
-            window.getContent().add(ui.text(tr("evoassist.fishing.clear.hint") + "\n\n"
-                    + tr("evoassist.fishing.targetExperience", goals.goal().targetExperience()) + "\n"
-                    + tr("evoassist.fishing.inventory", goals.progress(), goals.goal().targetExperience()), TextStyle.BODY)
-                    .maxWidth(window.getBodyWidth() - 20, true));
-            window.getFooter().add(ui.button("evoassist.ui.cancel", window::close),
-                    ui.button("evoassist.ui.reset", ButtonStyle.DANGER, () -> { draft.discard(); goals.reset(); ConfigFishing.customExperience = "0"; window.close(); }));
-            window.open();
-        }).description("evoassist.fishing.clear.hint");
+        EvoPlusSettings.goalNotifications(general, () -> ConfigFishing.goalNotifications, value -> ConfigFishing.goalNotifications = value,
+                () -> ConfigFishing.goalChatMessages, value -> ConfigFishing.goalChatMessages = value);
+        general.custom("clear_goal", "evoassist.fishing.clear",
+                        api -> EvoPlusSettings.resetControl(api, () -> FishingInventory.goals().goal() != null, this::clearGoal))
+                .description("evoassist.fishing.clear.hint");
+    }
+
+    private void clearGoal() {
+        EvoAssistClient.refreshStatisticsScope();
+        var scope = EvoAssistClient.statisticsScope();
+        var goals = FishingInventory.goals();
+        var goal = goals.goal();
+        if (scope == null || goal == null) return;
+        var window = ui.window("evoassist.ui.confirmReset", 380, 280, true, true);
+        window.getContent().add(ui.text(tr("evoassist.fishing.clear.hint") + "\n\n"
+                + tr("evoassist.fishing.targetExperience", goal.targetExperience()) + "\n"
+                + tr("evoassist.fishing.inventory", goals.progress(), goal.targetExperience()), TextStyle.BODY)
+                .maxWidth(window.getBodyWidth() - 20, true));
+        window.getFooter().add(ui.button("evoassist.ui.cancel", window::close),
+                ui.button("evoassist.ui.reset", ButtonStyle.DANGER, () -> {
+                    window.close();
+                    EvoAssistClient.refreshStatisticsScope();
+                    if (scope != EvoAssistClient.statisticsScope() || goal != goals.goal()) return;
+                    draft.discard();
+                    goals.reset();
+                    ConfigFishing.customExperience = "0";
+                }));
+        window.open();
     }
 
     private static boolean validTarget(String value) {
@@ -126,6 +139,8 @@ final class EvoPlusFishingSettings {
     }
 
     private void resetCustom() {
+        EvoAssistClient.refreshStatisticsScope();
+        var scope = EvoAssistClient.statisticsScope();
         var goals = FishingInventory.goals();
         if (goals.goal() == null || goals.goal().mode() != com.konzy.evo_assist.client.features.fishing.FishingGoals.Mode.CUSTOM) {
             draft.reset(); return;
@@ -136,7 +151,11 @@ final class EvoPlusFishingSettings {
                 .maxWidth(window.getBodyWidth() - 20, true));
         window.getFooter().add(ui.button("evoassist.ui.cancel", window::close),
                 ui.button("evoassist.ui.reset", ButtonStyle.DANGER, () -> {
-                    draft.reset(); EvoAssistClient.configurator.saveConfig(Config.class); window.close();
+                    window.close();
+                    EvoAssistClient.refreshStatisticsScope();
+                    if (scope != EvoAssistClient.statisticsScope()) return;
+                    draft.reset();
+                    EvoAssistClient.configurator.saveConfig(Config.class);
                 }));
         window.open();
     }

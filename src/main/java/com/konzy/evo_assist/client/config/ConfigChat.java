@@ -5,6 +5,9 @@ import com.teamresourceful.resourcefulconfig.api.annotations.ConfigEntry;
 import java.util.Locale;
 import java.util.List;
 import java.util.Arrays;
+import java.util.stream.Stream;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.regex.Pattern;
 import com.teamresourceful.resourcefulconfig.api.annotations.ConfigOption;
 
 @Category("Chat")
@@ -38,7 +41,98 @@ public final class ConfigChat {
     @ConfigEntry(id = "gradientStart") public static int gradientStart = 0xFF5555;
     @ConfigEntry(id = "gradientEnd") public static int gradientEnd = 0x5555FF;
 
+    @ConfigOption.Hidden
+    @ConfigEntry(id = "recentColors") public static String recentColors = "";
+    @ConfigOption.Hidden
+    @ConfigEntry(id = "recentGradients") public static String recentGradients = "";
+
+    private static final Pattern HEX = Pattern.compile("#[0-9A-F]{6}");
+    private static final Pattern GRADIENT = Pattern.compile("#[0-9A-F]{6}-#[0-9A-F]{6}");
+    private static final int HISTORY_LIMIT = 5;
+
     private ConfigChat() {}
+
+    public static String hex(int color) {
+        return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
+    }
+
+    public static String gradientHex(int start, int end) {
+        return hex(start) + "-" + hex(end);
+    }
+
+    public static void randomColor() {
+        customColor(randomVisibleRgb());
+    }
+
+    public static void randomGradient() {
+        gradientStart = randomVisibleRgb();
+        gradientEnd = randomVisibleRgb();
+    }
+
+    private static int randomVisibleRgb() {
+        var random = ThreadLocalRandom.current();
+        int color;
+        do {
+            color = random.nextInt(0x1000000);
+        } while (!visibleRandomColor(color));
+        return color;
+    }
+
+    static boolean visibleRandomColor(int color) {
+        int red = (color >>> 16) & 255;
+        int green = (color >>> 8) & 255;
+        int blue = color & 255;
+        // Weighted brightness on the 0–255 scale. A low floor keeps saturated dark colors.
+        int minimumBrightness = 55;
+        return 299 * red * red + 587 * green * green + 114 * blue * blue
+                >= 1000 * minimumBrightness * minimumBrightness;
+    }
+
+    private static void customColor(int color) {
+        rgb = color;
+        preset = Color.CUSTOM;
+    }
+
+    public static List<String> recentColors() {
+        return history(recentColors, HEX);
+    }
+
+    public static List<String> recentGradients() {
+        return history(recentGradients, GRADIENT);
+    }
+
+    public static void selectRecentColor(String value) {
+        if (HEX.matcher(value).matches()) customColor(Integer.parseInt(value.substring(1), 16));
+    }
+
+    public static void selectRecentGradient(String value) {
+        if (!GRADIENT.matcher(value).matches()) return;
+        gradientStart = Integer.parseInt(value.substring(1, 7), 16);
+        gradientEnd = Integer.parseInt(value.substring(9), 16);
+    }
+
+    public static void rememberAppliedColor() {
+        if (usesHex()) recentColors = remember(recentColors(), hex(rgb));
+    }
+
+    public static boolean rememberGradient(String value) {
+        if (!GRADIENT.matcher(value).matches()) return false;
+        String updated = remember(recentGradients(), value);
+        if (updated.equals(recentGradients)) return false;
+        recentGradients = updated;
+        return true;
+    }
+
+    private static List<String> history(String saved, Pattern format) {
+        if (saved == null || saved.isBlank()) return List.of();
+        return Arrays.stream(saved.split(",")).map(String::strip).map(value -> value.toUpperCase(Locale.ROOT))
+                .filter(value -> format.matcher(value).matches()).distinct().limit(HISTORY_LIMIT).toList();
+    }
+
+    private static String remember(List<String> history, String value) {
+        return String.join(",", Stream.concat(Stream.of(value), history.stream().filter(old -> !old.equals(value)))
+                .limit(HISTORY_LIMIT).toList());
+    }
     public static List<Color> standardColors() {
         return Arrays.stream(Color.values()).filter(color -> color != Color.CUSTOM).toList();
     }
@@ -60,9 +154,12 @@ public final class ConfigChat {
     public static String styles(char prefix) {
         return (bold ? "" + prefix + 'l' : "") + (underlined ? "" + prefix + 'n' : "");
     }
+    private static boolean usesHex() {
+        return preset == null || preset == Color.CUSTOM || preset.rgb != (rgb & 0xFFFFFF);
+    }
+
     public static String command() {
-        String color = preset != null && preset != Color.CUSTOM && preset.rgb == (rgb & 0xFFFFFF)
-                ? "&" + preset.code : String.format(Locale.ROOT, "#%06X", rgb & 0xFFFFFF);
+        String color = usesHex() ? hex(rgb) : "&" + preset.code;
         return "chatcolor " + color + styles('&');
     }
 }

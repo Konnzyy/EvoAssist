@@ -1,5 +1,6 @@
 package com.konzy.evo_assist.client.features.fishing;
 
+import com.konzy.evo_assist.client.features.StatisticsScope;
 import com.konzy.evo_assist.client.features.fishing.FishingData.Rarity;
 import com.konzy.evo_assist.client.features.fishing.FishingData.World;
 import java.io.IOException;
@@ -53,10 +54,19 @@ public final class FishingGoals {
         this.file = file; this.completed = completed; this.errors = errors;
         load();
     }
-    public void connect(String address) {
-        server = address == null ? "" : address.strip().toLowerCase(Locale.ROOT);
-        if (server.endsWith(":25565")) server = server.substring(0, server.length() - 6);
+    public void connect(String address) { connect(address, null); }
+
+    public void connect(String address, String previousAddress) {
+        server = normalizeAddress(address);
         inventory.clear(); ready = false;
+        if (StatisticsScope.isModeKey(server) && !servers.containsKey(server)) {
+            State previous = servers.get(StatisticsScope.previousSharedKey(server));
+            if (previous == null) previous = servers.get(normalizeAddress(previousAddress));
+            if (previous != null) {
+                servers.put(server, new State(previous.goal, false));
+                save();
+            }
+        }
     }
     public void disconnect() { server = ""; inventory.clear(); ready = false; }
     public boolean connected() { return !server.isEmpty(); }
@@ -70,14 +80,18 @@ public final class FishingGoals {
 
     public void setGoal(Goal goal) {
         if (!connected()) throw new IllegalStateException("Join a world first");
+        Objects.requireNonNull(goal);
         State previous = servers.get(server);
-        if (previous != null && previous.goal.equals(goal)) return;
+        if (previous != null && goal.equals(previous.goal)) return;
         servers.put(server, new State(goal, false));
         save();
         checkCompletion();
     }
     public void reset() {
-        if (connected() && servers.remove(server) != null) save();
+        if (goal() == null) return;
+        if (StatisticsScope.isModeKey(server)) servers.put(server, new State(null, false));
+        else servers.remove(server);
+        save();
     }
     public void updateInventory(Map<World, Long> values) {
         if (!connected()) return;
@@ -101,6 +115,11 @@ public final class FishingGoals {
                     .encodeToString(entry.getKey().getBytes(StandardCharsets.UTF_8)) + ".";
             State state = entry.getValue(); Goal goal = state.goal;
             values.setProperty(prefix + "address", entry.getKey());
+            if (goal == null) {
+                // Remember that this mode's migrated goal was deliberately cleared.
+                values.setProperty(prefix + "cleared", "true");
+                continue;
+            }
             values.setProperty(prefix + "mode", goal.mode().name());
             values.setProperty(prefix + "world", goal.world().name());
             values.setProperty(prefix + "rarity", goal.rarity().name());
@@ -127,8 +146,12 @@ public final class FishingGoals {
                 if (!key.startsWith("server.") || !key.endsWith(".address")) continue;
                 String prefix = key.substring(0, key.length() - "address".length());
                 try {
-                    String address = values.getProperty(key).strip().toLowerCase(Locale.ROOT);
+                    String address = normalizeAddress(values.getProperty(key));
                     if (address.isEmpty()) continue;
+                    if (StatisticsScope.isModeKey(address) && Boolean.parseBoolean(values.getProperty(prefix + "cleared"))) {
+                        servers.put(address, new State(null, false));
+                        continue;
+                    }
                     World world = World.valueOf(values.getProperty(prefix + "world"));
                     Mode mode = Mode.valueOf(values.getProperty(prefix + "mode"));
                     Rarity rarity = Rarity.valueOf(values.getProperty(prefix + "rarity"));
@@ -139,10 +162,14 @@ public final class FishingGoals {
                             Integer.parseInt(values.getProperty(prefix + "targetLevel")),
                             FishingData.clampExperience(world, rarity, current,
                                     Long.parseLong(values.getProperty(prefix + "currentExperience"))));
-                    if (address.endsWith(":25565")) address = address.substring(0, address.length() - 6);
                     servers.put(address, new State(goal, Boolean.parseBoolean(values.getProperty(prefix + "notified", "false"))));
                 } catch (IllegalArgumentException | NullPointerException error) { errors.accept(error); }
             }
         } catch (IOException error) { errors.accept(error); }
+    }
+
+    private static String normalizeAddress(String address) {
+        String normalized = address == null ? "" : address.strip().toLowerCase(Locale.ROOT);
+        return normalized.endsWith(":25565") ? normalized.substring(0, normalized.length() - 6) : normalized;
     }
 }

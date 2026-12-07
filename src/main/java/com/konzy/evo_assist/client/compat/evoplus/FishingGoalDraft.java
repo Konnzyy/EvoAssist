@@ -31,6 +31,7 @@ public final class FishingGoalDraft {
     }
 
     public String target() { return Long.toString(amount(changes.get(ID))); }
+    boolean hasTarget() { return amount(changes.get(ID)) > 0 || amount(current()) > 0; }
     public World world() { return world(changes.get(ID)); }
     public void target(String value) { edit(world(), value); }
     public void world(World world) { edit(world, target()); }

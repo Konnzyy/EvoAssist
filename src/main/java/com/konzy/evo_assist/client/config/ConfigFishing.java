@@ -1,11 +1,14 @@
 package com.konzy.evo_assist.client.config;
 
+import com.konzy.evo_assist.client.features.StatisticsScope;
 import com.konzy.evo_assist.client.features.fishing.FishingData;
 import com.konzy.evo_assist.client.features.fishing.FishingGoals;
 import com.konzy.evo_assist.client.features.fishing.FishingData.Rarity;
 import com.konzy.evo_assist.client.features.fishing.FishingData.World;
 import com.teamresourceful.resourcefulconfig.api.annotations.Category;
 import com.teamresourceful.resourcefulconfig.api.annotations.ConfigEntry;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 
 @Category("Рыбалка")
 public final class ConfigFishing {
@@ -25,8 +28,62 @@ public final class ConfigFishing {
     public static World customWorld = World.OVERWORLD;
     @ConfigEntry(id = "goalNotifications")
     public static boolean goalNotifications = true;
+    @ConfigEntry(id = "goalChatMessages", translation = "evoassist.ui.goalChat.title")
+    public static boolean goalChatMessages = true;
     @ConfigEntry(id = "includeBuckets")
     public static boolean includeBuckets = true;
+    @ConfigEntry(id = "experienceWidgetBuckets")
+    public static boolean experienceWidgetBuckets = true;
+    @ConfigEntry(id = "disabledSpots")
+    public static String disabledSpots = "";
+    @ConfigEntry(id = "disabledSpotsByMode")
+    public static String[] disabledSpotsByMode = {};
+    @ConfigEntry(id = "biteRecoveryChat")
+    public static boolean biteRecoveryChat = true;
+    @ConfigEntry(id = "biteRecoveryPopup")
+    public static boolean biteRecoveryPopup = true;
+    @ConfigEntry(id = "biteBoostChat", translation = "evoassist.fishing.biteBoost.chat")
+    public static boolean biteBoostChat;
+    @ConfigEntry(id = "biteBoostPopup", translation = "evoassist.fishing.biteBoost.popup")
+    public static boolean biteBoostPopup;
+
+    public static boolean spotEnabled(StatisticsScope scope, String id) {
+        if (scope == null || !StatisticsScope.isModeKey(scope.key())) return false;
+        String prefix = scope.key() + "=";
+        String[] profiles = spotProfiles();
+        return !("," + disabledSpots(profiles, profileIndex(profiles, prefix), prefix) + ",").contains("," + id + ",");
+    }
+
+    public static boolean setSpotEnabled(StatisticsScope scope, String id, boolean enabled) {
+        if (scope == null || !StatisticsScope.isModeKey(scope.key())) return false;
+        String prefix = scope.key() + "=";
+        String[] profiles = spotProfiles();
+        int index = profileIndex(profiles, prefix);
+        var disabled = new LinkedHashSet<>(Arrays.asList(disabledSpots(profiles, index, prefix).split(",")));
+        disabled.remove("");
+        if (!(enabled ? disabled.remove(id) : disabled.add(id))) return false;
+
+        disabledSpotsByMode = Arrays.copyOf(profiles, index < 0 ? profiles.length + 1 : profiles.length);
+        disabledSpotsByMode[index < 0 ? profiles.length : index] = prefix + String.join(",", disabled);
+        return true;
+    }
+
+    private static String[] spotProfiles() {
+        return disabledSpotsByMode == null ? new String[0] : disabledSpotsByMode;
+    }
+
+    private static int profileIndex(String[] profiles, String prefix) {
+        for (int i = 0; i < profiles.length; i++) {
+            if (profiles[i] != null && profiles[i].startsWith(prefix)) return i;
+        }
+        return -1;
+    }
+
+    private static String disabledSpots(String[] profiles, int index, String prefix) {
+        // Profiles without an override inherit the old shared selection. An empty override enables all spots.
+        if (index >= 0) return profiles[index].substring(prefix.length());
+        return disabledSpots == null ? "" : disabledSpots;
+    }
 
     public static void normalize() {
         normalizeLevels();

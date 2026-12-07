@@ -5,9 +5,10 @@ import com.konzy.evo_assist.client.EvoAssistClient;
 import com.konzy.evo_assist.client.compat.evoplus.EvoPlusIntegration;
 import com.konzy.evo_assist.client.config.ConfigMining;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals;
-import com.konzy.evo_assist.client.util.NumberFormats;
-import java.math.BigDecimal;
-import net.fabricmc.loader.api.FabricLoader;
+import com.konzy.evo_assist.client.config.EvoAssistFiles;
+import com.konzy.evo_assist.client.features.DailyStatisticsReset;
+import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.features.rewards.RewardMessageParser;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,6 +16,9 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
@@ -55,8 +59,15 @@ public final class MiningGoals {
     private final AdditionalGoals additionalGoals;
     private final Consumer<String> notify;
     private final Consumer<Exception> reportError;
-    private final Goal blocks = new Goal();
-    private final Goal time = new Goal();
+    private record Progress(Goal blocks, Goal time) {
+        Progress() { this(new Goal(), new Goal()); }
+    }
+
+    private final Progress legacy = new Progress();
+    private final Map<String, Progress> modes = new HashMap<>();
+    private final Map<String, Long> dailyResetDays = new HashMap<>();
+    private String mode = "";
+    private Progress progress = legacy;
     private long lastSave;
 
     public MiningGoals(Path file, IntSupplier blockTarget, IntSupplier timeTarget, AdditionalGoals additionalGoals,
@@ -73,20 +84,38 @@ public final class MiningGoals {
 
     public static MiningGoals getInstance() {
         if (instance == null) instance = new MiningGoals(
-                FabricLoader.getInstance().getConfigDir().resolve("evoassist_mining_goals.properties"),
+                EvoAssistFiles.resolve(EvoAssistFiles.MINING_GOALS),
                 () -> ConfigMining.blockGoalTarget, () -> ConfigMining.timeGoalMinutes,
                 AdditionalGoals.getInstance(), message -> EvoPlusIntegration.notifyGoal(message, false),
                 error -> EvoAssistClient.logger.warn("Could not update mining goals", error));
         return instance;
     }
 
-    public Goal blockGoal() { return blocks; }
-    public Goal timeGoal() { return time; }
-    public boolean hasProgress() { return blocks.hasProgress() || time.hasProgress(); }
+    public Goal blockGoal() { return progress.blocks(); }
+    public Goal timeGoal() { return progress.time(); }
+    public boolean hasProgress() { return blockGoal().hasProgress() || timeGoal().hasProgress(); }
+
+    public void selectScope(String key) {
+        String next = StatisticsScope.isModeKey(key) ? key : "";
+        if (mode.equals(next)) return;
+        mode = next;
+        progress = mode.isEmpty() ? legacy : modes.computeIfAbsent(mode, ignored -> {
+            var initial = new Progress();
+            initial.blocks().target = Math.max(0, blockTarget.getAsInt());
+            initial.time().target = Math.max(0, timeTarget.getAsInt());
+            return initial;
+        });
+        if (mode.isEmpty()) applyTargets();
+        save();
+    }
+
+    public void disconnect() {
+        if (mode.isEmpty()) save();
+        else selectScope(null);
+    }
 
     private static String blockNotice(int target) {
-        String amount = NumberFormats.notification(BigDecimal.valueOf(target));
-        return tr("evoassist.notice.blocks", amount);
+        return tr("evoassist.notice.blocks", RewardMessageParser.whole(target));
     }
 
     private static String timeNotice(int minutes) {
@@ -94,6 +123,19 @@ public final class MiningGoals {
     }
 
     public void syncTargets() {
+        if (mode.isEmpty() && applyTargets()) save();
+    }
+
+    public void setTarget(boolean blocks, int target) {
+        Goal goal = blocks ? blockGoal() : timeGoal();
+        if (goal.target() == target) return;
+        goal.reset(target);
+        save();
+    }
+
+    private boolean applyTargets() {
+        Goal blocks = blockGoal();
+        Goal time = timeGoal();
         int blockTarget = Math.max(0, this.blockTarget.getAsInt());
         int timeTarget = Math.max(0, this.timeTarget.getAsInt());
         boolean changed = false;
@@ -105,13 +147,35 @@ public final class MiningGoals {
             time.reset(timeTarget);
             changed = true;
         }
-        if (changed) save();
+        return changed;
     }
 
     public void resetAll() {
-        blocks.reset(Math.max(0, this.blockTarget.getAsInt()));
-        time.reset(Math.max(0, this.timeTarget.getAsInt()));
+        if (mode.isEmpty()) applyTargets();
+        clearProgress();
         additionalGoals.reset(false);
+        save();
+    }
+
+    private void clearProgress() {
+        blockGoal().reset(blockGoal().target());
+        timeGoal().reset(timeGoal().target());
+    }
+
+    public long lastDailyResetDay(String key) { return dailyResetDays.getOrDefault(key, Long.MIN_VALUE); }
+
+    public boolean resetDaily(long day) {
+        if (mode.isEmpty() || day <= lastDailyResetDay(mode)) return false;
+        boolean hadProgress = hasProgress();
+        clearProgress();
+        dailyResetDays.put(mode, day);
+        save();
+        return hadProgress;
+    }
+
+    public void resetProgress(boolean blocks) {
+        Goal goal = blocks ? blockGoal() : timeGoal();
+        goal.reset(goal.target());
         save();
     }
 
@@ -119,6 +183,8 @@ public final class MiningGoals {
     public void blockBroken() {
         syncTargets();
         additionalGoals.blockBroken();
+        Goal blocks = blockGoal();
+        Goal time = timeGoal();
         if (blocks.active() && !blocks.complete) {
             blocks.blocks++;
             if (blocks.blocks >= blocks.target) finish(blocks, blockNotice(blocks.target));
@@ -133,6 +199,8 @@ public final class MiningGoals {
     public void confirmedBlock(long money) {
         syncTargets();
         additionalGoals.confirmedBlock(money);
+        Goal blocks = blockGoal();
+        Goal time = timeGoal();
         if (blocks.active() && !blocks.complete) {
             blocks.blocks++;
             blocks.money = add(blocks.money, money);
@@ -153,6 +221,8 @@ public final class MiningGoals {
         if (amount <= 0) return;
         additionalGoals.moneyEarned(amount);
         syncTargets();
+        Goal blocks = blockGoal();
+        Goal time = timeGoal();
         if (blocks.active() && !blocks.complete) blocks.money = add(blocks.money, amount);
         if (time.active() && !time.complete) time.money = add(time.money, amount);
         savePeriodically();
@@ -162,6 +232,8 @@ public final class MiningGoals {
         if (amount <= 0) return;
         additionalGoals.shardsEarned(amount);
         syncTargets();
+        Goal blocks = blockGoal();
+        Goal time = timeGoal();
         if (blocks.active() && !blocks.complete) blocks.shards += amount;
         if (time.active() && !time.complete) time.shards += amount;
         savePeriodically();
@@ -173,6 +245,8 @@ public final class MiningGoals {
         if (millis <= 0) return;
         additionalGoals.activeMillis(millis);
         syncTargets();
+        Goal blocks = blockGoal();
+        Goal time = timeGoal();
         if (blocks.active() && !blocks.complete) blocks.activeMillis += millis;
         if (time.active() && !time.complete) {
             time.activeMillis = Math.min(time.target * 60_000L, time.activeMillis + millis);
@@ -187,25 +261,30 @@ public final class MiningGoals {
         save();
     }
 
-    public void showNotice(String message, boolean clan) {
-        EvoPlusIntegration.notifyGoal(message, clan);
-    }
-
     private void savePeriodically() {
         if (System.currentTimeMillis() - lastSave >= 5_000) save();
     }
 
     public void save() {
         Properties values = new Properties();
-        storeGoal(values, "blocks", blocks);
-        storeGoal(values, "time", time);
+        values.setProperty("lastMode", mode);
+        storeGoal(values, "blocks", legacy.blocks());
+        storeGoal(values, "time", legacy.time());
+        modes.forEach((key, state) -> {
+            String prefix = "mode." + key + ".";
+            storeGoal(values, prefix + "blocks", state.blocks());
+            storeGoal(values, prefix + "time", state.time());
+            Long day = dailyResetDays.get(key);
+            if (day != null) values.setProperty(prefix + "dailyResetDay", day.toString());
+        });
         try {
             Files.createDirectories(file.getParent());
             Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
             try (OutputStream out = Files.newOutputStream(temporary)) {
                 values.store(out, "EvoAssist mining goals");
             }
-            Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+            try { Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
+            catch (AtomicMoveNotSupportedException ignored) { Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING); }
             lastSave = System.currentTimeMillis();
         } catch (IOException error) {
             reportError.accept(error);
@@ -217,12 +296,22 @@ public final class MiningGoals {
         Properties values = new Properties();
         try (InputStream in = Files.newInputStream(file)) {
             values.load(in);
-            loadGoal(values, "blocks", blocks);
-            loadGoal(values, "time", time);
-        } catch (IOException | NumberFormatException error) {
+            loadGoal(values, "blocks", legacy.blocks());
+            loadGoal(values, "time", legacy.time());
+            for (String property : values.stringPropertyNames()) {
+                if (!property.startsWith("mode.") || !property.endsWith(".blocks.target")) continue;
+                String key = property.substring("mode.".length(), property.length() - ".blocks.target".length());
+                if (!StatisticsScope.isModeKey(key)) continue;
+                String prefix = "mode." + key + ".";
+                var state = new Progress();
+                loadGoal(values, prefix + "blocks", state.blocks());
+                loadGoal(values, prefix + "time", state.time());
+                modes.put(key, state);
+                long day = DailyStatisticsReset.savedDay(values.getProperty(prefix + "dailyResetDay"));
+                if (day != Long.MIN_VALUE) dailyResetDays.put(key, day);
+            }
+        } catch (IOException error) {
             reportError.accept(error);
-            blocks.reset(0);
-            time.reset(0);
         }
     }
 
@@ -235,12 +324,17 @@ public final class MiningGoals {
         values.setProperty(prefix + ".complete", Boolean.toString(goal.complete));
     }
 
-    private static void loadGoal(Properties values, String prefix, Goal goal) {
-        goal.target = Math.max(0, Integer.parseInt(values.getProperty(prefix + ".target", "0")));
-        goal.blocks = Math.max(0, Long.parseLong(values.getProperty(prefix + ".blocks", "0")));
-        goal.activeMillis = Math.max(0, Long.parseLong(values.getProperty(prefix + ".activeMillis", "0")));
-        goal.money = Math.max(0, Long.parseLong(values.getProperty(prefix + ".money", "0")));
-        goal.shards = Math.max(0, Long.parseLong(values.getProperty(prefix + ".shards", "0")));
-        goal.complete = Boolean.parseBoolean(values.getProperty(prefix + ".complete", "false"));
+    private void loadGoal(Properties values, String prefix, Goal goal) {
+        try {
+            goal.target = Math.max(0, Integer.parseInt(values.getProperty(prefix + ".target", "0")));
+            goal.blocks = Math.max(0, Long.parseLong(values.getProperty(prefix + ".blocks", "0")));
+            goal.activeMillis = Math.max(0, Long.parseLong(values.getProperty(prefix + ".activeMillis", "0")));
+            goal.money = Math.max(0, Long.parseLong(values.getProperty(prefix + ".money", "0")));
+            goal.shards = Math.max(0, Long.parseLong(values.getProperty(prefix + ".shards", "0")));
+            goal.complete = Boolean.parseBoolean(values.getProperty(prefix + ".complete", "false"));
+        } catch (NumberFormatException error) {
+            goal.reset(0);
+            reportError.accept(error);
+        }
     }
 }

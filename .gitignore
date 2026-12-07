@@ -3,3 +3,4 @@ build
 .gradle
 .idea
 LICENSE.txt
+/checks/

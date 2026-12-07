@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 
 public final class MiningIncomeParser {
     public record Income(IncomeSource source, long money, long shards) {}
+    public record PetShot(long money) {}
     private record Rule(IncomeSource source, Pattern message) {}
     private static final List<Rule> RULES = List.of(
             rule(IncomeSource.PETS, "^Вы сломали всю шахту(?:\\s|[!:.]|$)"),
@@ -17,6 +18,10 @@ public final class MiningIncomeParser {
             rule(IncomeSource.WANDS, "^Вы сломали(?:\\s|[!:.]|$)")
     );
     private static final String VALUE = "\\d+(?:[.,]\\d+)?[KMBTQ]?";
+    private static final Pattern PET_SHOT_RU = Pattern.compile(
+            "^Вы сломали всю шахту \\(\\d+ блоков\\) с помощью питомца!\\s*\\(\\+(" + VALUE + ")\\$\\)[.!]?$");
+    private static final Pattern PET_SHOT_EN = Pattern.compile(
+            "^You destroyed a mine completely \\(\\d+ blocks\\) using your pet!\\s*\\(\\+\\$(" + VALUE + ")\\)[.!]?$");
     private static final String PAYOUT = "\\s*\\(\\+\\$(" + VALUE + ")\\)[.!]?$";
     private static final List<Rule> ENGLISH_RULES = List.of(
             rule(IncomeSource.PETS, "^You destroyed a mine completely \\(\\d+ blocks\\) using your pet!" + PAYOUT),
@@ -30,16 +35,28 @@ public final class MiningIncomeParser {
             rule(IncomeSource.MULTITOOL, "^(?:Sword of Destruction|Black Hole) [A-Za-z]+(?: [A-Za-z]+)* \\d+ blocks, yielding \\$(" + VALUE + ")!$"),
             rule(IncomeSource.WANDS, "^You broke down \\d+ blocks with the Miner Staff!" + PAYOUT)
     );
-    private static final Pattern SHARDS = Pattern.compile("^(?:Вы нашли шард|You have found a Shard)!(?:\\s*[xх×]?\\s*(\\d+))?\\s*[.!]?$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern SHARDS = Pattern.compile(
+            "^(?:Вы нашли шард|You have found a Shard)!?(?:\\s*[xх×]?\\s*(\\d+))?\\s*[.!]?$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern BOMB_SHARDS = Pattern.compile("^\\+\\s*(\\d+(?: \\d{3})*)\\s*\\uE365$");
     private static final Pattern AMOUNT = Pattern.compile("(?<![\\d.,])\\d+(?:[.,]\\d+)?[KMBTQ](?![\\p{L}\\d.,])|(?<![\\d.,])\\d+(?:[.,]\\d+)?(?=\\s*(?:\\$|\uE135))", Pattern.CASE_INSENSITIVE);
     private MiningIncomeParser() {}
+
+    public static Optional<PetShot> petShot(String raw) {
+        String text = clean(raw);
+        for (var pattern : List.of(PET_SHOT_RU, PET_SHOT_EN)) {
+            var match = pattern.matcher(text);
+            if (match.matches()) return Optional.of(new PetShot(NumberFormats.parseReward(match.group(1))));
+        }
+        return Optional.empty();
+    }
 
     private static Rule rule(IncomeSource source, String expression) {
         return new Rule(source, Pattern.compile(expression));
     }
 
     public static Optional<Income> parse(String raw) {
-        String text = raw.replaceAll("§.", "").replace('\u00a0', ' ').replace('\u202f', ' ').strip();
+        String text = clean(raw);
         var shard = SHARDS.matcher(text);
         if (shard.matches()) {
             try {
@@ -61,5 +78,19 @@ public final class MiningIncomeParser {
             return money > 0 ? Optional.of(new Income(rule.source(), money, 0)) : Optional.empty();
         }
         return Optional.empty();
+    }
+
+    static long bombShards(String raw) {
+        var match = BOMB_SHARDS.matcher(clean(raw));
+        if (!match.matches()) return 0;
+        try {
+            return Long.parseLong(match.group(1).replace(" ", ""));
+        } catch (NumberFormatException invalid) {
+            return 0;
+        }
+    }
+
+    private static String clean(String raw) {
+        return raw.replaceAll("§.", "").replace('\u00a0', ' ').replace('\u202f', ' ').strip();
     }
 }

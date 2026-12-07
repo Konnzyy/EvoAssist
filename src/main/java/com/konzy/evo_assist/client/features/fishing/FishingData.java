@@ -27,7 +27,7 @@ public final class FishingData {
         public String label() { return "evoassist.fishing.rarity." + name().toLowerCase(Locale.ROOT); }
     }
     public record Fish(World world, long experience) {}
-    public record ItemExperience(World world, long experience) {}
+    public record ItemExperience(World world, long experience, boolean bucket) {}
 
     private static final Pattern COLOR = Pattern.compile("§.");
     private static final Pattern BUCKET_EXPERIENCE = Pattern.compile(
@@ -135,7 +135,7 @@ public final class FishingData {
         if (count <= 0) return null;
         String normalized = normalize(name);
         Fish fish = FISH.get(normalized);
-        if (fish != null) return new ItemExperience(fish.world(), multiply(fish.experience(), count));
+        if (fish != null) return new ItemExperience(fish.world(), multiply(fish.experience(), count), false);
         if (!includeBuckets) return null;
         World bucket = switch (normalized.replaceAll("[!.]+$", "").strip()) {
             case "ведро для рыбы", "fish bucket" -> World.OVERWORLD;
@@ -149,7 +149,7 @@ public final class FishingData {
             if (!match.find()) continue;
             try {
                 long experience = Long.parseLong(match.group(1).replaceAll("[^0-9]", ""));
-                return new ItemExperience(bucket, multiply(experience, count));
+                return new ItemExperience(bucket, multiply(experience, count), true);
             } catch (NumberFormatException ignored) { return null; }
         }
         return null;

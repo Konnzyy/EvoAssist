@@ -19,7 +19,6 @@ final class FishingControls {
         var row = ui.row().size(78, 18).spacing(4).align(Align.CENTER);
         var reset = ui.iconButton("evo-plus:textures/gui/icon/setting/reset.png", 14, "evoassist.ui.reset", () -> set.accept(minimum.getAsInt()));
         reset.tooltip(Texts.tr("evoassist.ui.reset"));
-        // A hidden button must not collapse the space before the dropdown.
         var resetSlot = ui.stack(14, 18).add(reset.position(0, 2));
         @SuppressWarnings("unchecked") UiSelect<String>[] select = new UiSelect[1];
         boolean[] syncing = {false};

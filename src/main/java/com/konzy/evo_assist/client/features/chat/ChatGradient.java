@@ -7,7 +7,9 @@ import java.util.regex.Pattern;
 public final class ChatGradient {
     public static final int MAX_LENGTH = 256;
     private static final Pattern EXISTING = Pattern.compile("\\[#[0-9a-f]{6}(?:-#[0-9a-f]{6})+\\]", Pattern.CASE_INSENSITIVE);
-    private static final Pattern ITEM = Pattern.compile("(?<!\\S)#(?:hand|рука)(?![\\p{L}\\p{N}_])", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern CHAT_TAG = Pattern.compile(
+            "(?<!\\S)#(?:hand|рука)(?![\\p{L}\\p{N}_])|:[\\p{L}\\p{N}_+-]*\\p{L}[\\p{L}\\p{N}_+-]*:",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final Pattern FORMATTING = Pattern.compile("§[0-9a-fk-orx]", Pattern.CASE_INSENSITIVE);
     // EvoPlus sends its formatted notices with & codes instead of § codes.
     private static final Pattern EVOPLUS_FORMATTING = Pattern.compile("&[0-9a-fk-orx]", Pattern.CASE_INSENSITIVE);
@@ -22,11 +24,16 @@ public final class ChatGradient {
     private ChatGradient() {}
 
     public static boolean supportedServer(String address) {
-        if (address == null) return false;
-        String host = address.strip().toLowerCase(Locale.ROOT).split(":", 2)[0];
-        for (String domain : new String[] {"diamondworld.ru", "diamondworld.pro", "diamondworld.gg"})
+        String host = hostname(address);
+        for (String domain : new String[] {"diamondworld.ru", "diamondworld.pro", "diamondworld.gg", "diamondworld.fun"})
             if (host.equals(domain) || host.endsWith("." + domain)) return true;
         return false;
+    }
+
+    public static String hostname(String address) {
+        if (address == null) return "";
+        String host = address.strip().toLowerCase(Locale.ROOT).split(":", 2)[0];
+        return host.endsWith(".") ? host.substring(0, host.length() - 1) : host;
     }
 
     public static String prefix(int start, int end) {
@@ -55,11 +62,10 @@ public final class ChatGradient {
             if (BOSS_RESPAWN.matcher(plain).matches() || BOSS_HEALTH.matcher(plain).matches()) return message;
         }
 
-        var items = ITEM.matcher(content);
+        var tags = CHAT_TAG.matcher(content);
         int lastTagEnd = -1;
-        while (items.find()) lastTagEnd = items.end();
+        while (tags.find()) lastTagEnd = tags.end();
         if (lastTagEnd >= 0) {
-            // Keep all item tags ahead of the gradient so the server can resolve them.
             if (lastTagEnd == content.length() || !Character.isWhitespace(content.charAt(lastTagEnd))
                     || EXISTING.matcher(content).find()) return message;
             String suffix = content.substring(lastTagEnd).stripLeading();

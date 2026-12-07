@@ -1,5 +1,6 @@
 package com.konzy.evo_assist.client.mixin;
 
+import com.konzy.evo_assist.client.EvoAssistClient;
 import com.konzy.evo_assist.client.features.mine.MiningTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -18,6 +19,7 @@ public class MiningRewardPacketMixin {
     @Inject(method = "handleBlockUpdate", at = @At("TAIL"))
     private void serverBlockUpdate(ClientboundBlockUpdatePacket packet, CallbackInfo info) {
         if (!Minecraft.getInstance().isSameThread()) return;
+        EvoAssistClient.refreshStatisticsScope();
         var counter = MiningTracker.getInstance();
         if (counter != null) counter.serverBlockUpdate(packet.getPos(), packet.getBlockState());
     }
@@ -25,6 +27,7 @@ public class MiningRewardPacketMixin {
     @Inject(method = "handleChunkBlocksUpdate", at = @At("TAIL"))
     private void serverSectionBlockUpdate(ClientboundSectionBlocksUpdatePacket packet, CallbackInfo info) {
         if (!Minecraft.getInstance().isSameThread()) return;
+        EvoAssistClient.refreshStatisticsScope();
         var counter = MiningTracker.getInstance();
         if (counter != null) packet.runUpdates(counter::serverBlockUpdate);
     }
@@ -40,8 +43,8 @@ public class MiningRewardPacketMixin {
     }
 
     private static void receive(Component message) {
-        // Vanilla may enter the handler on the network thread before scheduling it on the client.
         if (!Minecraft.getInstance().isSameThread()) return;
+        EvoAssistClient.refreshStatisticsScope();
         var counter = MiningTracker.getInstance();
         if (counter != null) counter.updateActionBar(message);
     }

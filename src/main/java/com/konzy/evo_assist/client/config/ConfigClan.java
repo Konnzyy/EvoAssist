@@ -27,4 +27,6 @@ public class ConfigClan {
     public static boolean experienceGoalWidgetEnabled = true;
     @ConfigEntry(id = "goalNotifications", translation = "evoassist.ui.goalNotifications.title")
     public static boolean goalNotifications = true;
+    @ConfigEntry(id = "goalChatMessages", translation = "evoassist.ui.goalChat.title")
+    public static boolean goalChatMessages = true;
 }

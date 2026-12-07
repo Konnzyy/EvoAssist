@@ -17,7 +17,10 @@ public final class HuntingGoals {
         store = new FishingGoals(file, goal -> completed.accept(new Goal(goal.world(), (int) goal.targetExperience())), errors);
     }
     public void connect(String address) {
-        store.connect(address);
+        connect(address, null);
+    }
+    public void connect(String address, String previousAddress) {
+        store.connect(address, previousAddress);
         if (store.goal() != null && store.goal().targetExperience() > MAX)
             store.setGoal(FishingGoals.Goal.custom(store.goal().world(), MAX));
     }
