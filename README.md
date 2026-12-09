@@ -1,12 +1,23 @@
+<div align="center">
+
 # EvoAssist 2.0.0
 
-**[Скачать мод / Download — GitHub Releases](https://github.com/Konnzyy/EvoAssist/releases)**
+---
 
-Откройте нужную версию и скачайте JAR-файл EvoAssist в разделе **Assets**.
+### Скачать мод / Download
+
+[![Modrinth](https://img.shields.io/badge/Modrinth-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/mod/evoassist)
+[![GitHub Releases](https://img.shields.io/badge/GitHub_Releases-42464D?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Konnzyy/EvoAssist/releases)
+
+</div>
+
+---
 
 ## Русский
 
-Аддон для EvoPlus с показателями добычи за час, статистикой наград и замерами боссов, счётчиком убийств, виджетами шотов шахты и шахтёрских рун, целями по шахте, клану и ремёслам, напоминаниями и настройками оформления сообщений в чате.
+Аддон для [EvoPlus](https://modrinth.com/mod/evoplus/) с показателями добычи за час, статистикой наград и замерами боссов, счётчиком убийств, виджетами шотов шахты и шахтёрских рун, целями по шахте, клану и ремёслам, напоминаниями и настройками оформления сообщений в чате.
+
+---
 
 ### Возможности
 
@@ -29,13 +40,17 @@
 
 Вкладка **«Охота»** содержит два виджета: души всех измерений и прогресс цели по душам выбранного измерения. Цель принимает до **10 000** душ, включая ввод `1.5K`. Подсчёт идёт по текущему инвентарю и предмету на курсоре. Изменения цели применяются при закрытии настроек с подтверждением при наличии прогресса. Цели сохраняются отдельно для PrisonEvo и PrisonEvo Fast.
 
+---
+
 ### Установка
 
-Потребуются **Minecraft 26.2**, **Java 25**, **Fabric Loader 0.19.5+**, **Fabric API**, **EvoPlus 3.3.5+** для Minecraft 26.2 и **Fabric Language Kotlin**.
+Потребуются **Minecraft 26.2**, **Java 25**, **Fabric Loader 0.19.5+**, **Fabric API** и [**EvoPlus 3.3.5+**](https://modrinth.com/mod/evoplus/).
 
-1. Скачайте JAR EvoAssist со [страницы релизов](https://github.com/Konnzyy/EvoAssist/releases).
+1. Скачайте JAR-файл EvoAssist с [Modrinth](https://modrinth.com/mod/evoassist/versions) или из раздела **Assets** на странице [GitHub Releases](https://github.com/Konnzyy/EvoAssist/releases).
 2. Поместите его и зависимости в папку `mods`.
 3. Запустите Minecraft через Fabric.
+
+---
 
 ### Настройки
 
@@ -51,9 +66,13 @@
 
 Для цели по уровню питомца выберите измерение, редкость, текущий уровень и опыт, затем целевой уровень. Допустимые границы подставляются автоматически. Прогресс рыбалки зависит от текущего содержимого инвентаря.
 
+---
+
 ## English
 
-An EvoPlus addon with hourly mining rates, boss reward statistics and measurements, a kill counter, mine break and mining rune widgets, mining, clan and profession goals, reminders, and chat message formatting settings.
+An [EvoPlus](https://modrinth.com/mod/evoplus/) addon with hourly mining rates, boss reward statistics and measurements, a kill counter, mine break and mining rune widgets, mining, clan and profession goals, reminders, and chat message formatting settings.
+
+---
 
 ### Features
 
@@ -75,13 +94,17 @@ The **Message gradient** section automatically adds a two-color gradient to regu
 
 The **Hunting** tab offers two widgets: inventory soul counts for all worlds and a soul goal for the selected world. Goals accept up to **10,000** souls, including `1.5K`. Counts reflect the current inventory and cursor stack. Goal changes apply when settings close, with confirmation if progress exists. On DiamondWorld, goals are saved separately for PrisonEvo and PrisonEvo Fast.
 
+---
+
 ### Installation
 
-Requires **Minecraft 26.2**, **Java 25**, **Fabric Loader 0.19.5+**, **Fabric API**, **EvoPlus 3.3.5+** for Minecraft 26.2 and **Fabric Language Kotlin**.
+Requires **Minecraft 26.2**, **Java 25**, **Fabric Loader 0.19.5+**, **Fabric API** and [**EvoPlus 3.3.5+**](https://modrinth.com/mod/evoplus/).
 
-1. [Open Releases](https://github.com/Konnzyy/EvoAssist/releases) and download the EvoAssist JAR under **Assets**.
+1. Download the EvoAssist JAR file from [Modrinth](https://modrinth.com/mod/evoassist/versions) or from the **Assets** section on [GitHub Releases](https://github.com/Konnzyy/EvoAssist/releases).
 2. Place it and the required dependencies in your `mods` folder.
 3. Launch Minecraft using Fabric.
+
+---
 
 ### Settings
 
@@ -99,11 +122,15 @@ For a pet-level goal, select the world, rarity, current level and experience, th
 
 Statistics survive restarts. On DiamondWorld, statistics and goal progress are stored separately by region and game mode.
 
+---
+
 ## Сборка / Building
 
 Для сборки с Java 25 выполните `./gradlew build` или `.\gradlew.bat build` в Windows. Gradle запускает дополнительные проверки, если в локальной папке `checks/` есть Java-исходники.
 
 Build with Java 25 using `./gradlew build` or `.\gradlew.bat build` on Windows. Gradle runs the additional checks when the local `checks/` directory contains Java sources.
+
+---
 
 ## Лицензия / License
 
