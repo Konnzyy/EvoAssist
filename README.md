@@ -2,16 +2,12 @@
 
 # EvoAssist 2.0.0
 
----
-
 ### Скачать мод / Download
 
 [![Modrinth](https://img.shields.io/badge/Modrinth-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/mod/evoassist)
 [![GitHub Releases](https://img.shields.io/badge/GitHub_Releases-42464D?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Konnzyy/EvoAssist/releases)
 
 </div>
-
----
 
 ## Русский
 
@@ -65,8 +61,6 @@
 Цель рыбалки по опыту задаётся одним полем со сбросом и применяется при закрытии настроек. Диапазон — **1–999 999 999**, сокращения поддерживаются. Ноль отключает цель и скрывает её виджет. Замена цели с прогрессом требует подтверждения. Рыба и опыт в инвентаре при этом сохраняются.
 
 Для цели по уровню питомца выберите измерение, редкость, текущий уровень и опыт, затем целевой уровень. Допустимые границы подставляются автоматически. Прогресс рыбалки зависит от текущего содержимого инвентаря.
-
----
 
 ## English
 
@@ -122,15 +116,11 @@ For a pet-level goal, select the world, rarity, current level and experience, th
 
 Statistics survive restarts. On DiamondWorld, statistics and goal progress are stored separately by region and game mode.
 
----
-
 ## Сборка / Building
 
 Для сборки с Java 25 выполните `./gradlew build` или `.\gradlew.bat build` в Windows. Gradle запускает дополнительные проверки, если в локальной папке `checks/` есть Java-исходники.
 
 Build with Java 25 using `./gradlew build` or `.\gradlew.bat build` on Windows. Gradle runs the additional checks when the local `checks/` directory contains Java sources.
-
----
 
 ## Лицензия / License
 
