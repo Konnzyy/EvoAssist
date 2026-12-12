@@ -1,6 +1,6 @@
 <div align="center">
 
-# EvoAssist 2.0.0
+# EvoAssist 2.0.1
 
 ### Скачать мод / Download
 
