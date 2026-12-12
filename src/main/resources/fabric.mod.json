@@ -7,7 +7,9 @@
   "authors": [
     "Konnzy"
   ],
-  "contact": {},
+  "contact": {
+    "homepage": "https://modrinth.com/mod/evoassist"
+  },
   "license": "MIT",
   "icon": "assets/evoassist/icon.png",
   "environment": "client",

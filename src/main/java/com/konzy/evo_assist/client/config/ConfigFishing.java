@@ -1,6 +1,6 @@
 package com.konzy.evo_assist.client.config;
 
-import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.features.statistics.StatisticsScope;
 import com.konzy.evo_assist.client.features.fishing.FishingData;
 import com.konzy.evo_assist.client.features.fishing.FishingGoals;
 import com.konzy.evo_assist.client.features.fishing.FishingData.Rarity;

@@ -1,7 +1,7 @@
 package com.konzy.evo_assist.client.mixin;
 
 import com.konzy.evo_assist.client.EvoAssistClient;
-import com.konzy.evo_assist.client.features.RuneSetStats;
+import com.konzy.evo_assist.client.features.mine.RuneSetStats;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;

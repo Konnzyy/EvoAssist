@@ -2,7 +2,7 @@ package com.konzy.evo_assist.client.features.boss;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
-import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.features.statistics.StatisticsScope;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;

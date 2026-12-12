@@ -6,6 +6,18 @@ import static com.konzy.evo_assist.client.util.Texts.tr;
 
 
 
+import com.konzy.evo_assist.client.compat.evoplus.chat.EvoPlusChatSettings;
+import com.konzy.evo_assist.client.compat.evoplus.fishing.EvoPlusFishingSettings;
+import com.konzy.evo_assist.client.compat.evoplus.fishing.FishingGoalDraft;
+import com.konzy.evo_assist.client.compat.evoplus.goals.GoalChanges;
+import com.konzy.evo_assist.client.compat.evoplus.goals.GoalInputs;
+import com.konzy.evo_assist.client.compat.evoplus.goals.GoalTargetControl;
+import com.konzy.evo_assist.client.compat.evoplus.hunting.EvoPlusHuntingSettings;
+import com.konzy.evo_assist.client.compat.evoplus.hunting.HuntingGoalDraft;
+import com.konzy.evo_assist.client.compat.evoplus.statistics.DailyResetSettings;
+import com.konzy.evo_assist.client.compat.evoplus.statistics.ResetDetails;
+import com.konzy.evo_assist.client.compat.evoplus.ui.ChoiceControl;
+import com.konzy.evo_assist.client.compat.evoplus.widgets.ReminderWidgets;
 import com.konzy.evo_assist.client.EvoAssistClient;
 
 import com.konzy.evo_assist.client.EvoAssistKeys;
@@ -18,7 +30,7 @@ import com.konzy.evo_assist.client.config.ConfigClan;
 
 import com.konzy.evo_assist.client.config.ConfigMining;
 
-import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.features.statistics.StatisticsScope;
 
 import com.konzy.evo_assist.client.features.mine.IncomeSource;
 
@@ -623,7 +635,7 @@ public final class EvoPlusSettings {
 
 
 
-    static void goalNotifications(SettingContainer container, Supplier<Boolean> popup, Consumer<Boolean> setPopup,
+    public static void goalNotifications(SettingContainer container, Supplier<Boolean> popup, Consumer<Boolean> setPopup,
 
                                   Supplier<Boolean> chat, Consumer<Boolean> setChat) {
 
@@ -639,7 +651,7 @@ public final class EvoPlusSettings {
 
 
 
-    static void actionKey(SettingContainer container, String id, String title, String hint, String actionId, Runnable action) {
+    public static void actionKey(SettingContainer container, String id, String title, String hint, String actionId, Runnable action) {
 
         var setting = container.key(id, title, KeyBind.NONE).description(hint).modifiers(false);
 
@@ -1137,7 +1149,7 @@ public final class EvoPlusSettings {
 
 
 
-    static UiElement<?> resetControl(Ui ui, BooleanSupplier available, Runnable request) {
+    public static UiElement<?> resetControl(Ui ui, BooleanSupplier available, Runnable request) {
 
         var button = ui.button("evoassist.ui.reset", request).size(80, 18);
 

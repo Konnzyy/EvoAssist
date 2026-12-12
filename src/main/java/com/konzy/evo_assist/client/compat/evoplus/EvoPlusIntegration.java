@@ -2,6 +2,14 @@ package com.konzy.evo_assist.client.compat.evoplus;
 
 import static com.konzy.evo_assist.client.util.Texts.tr;
 
+import com.konzy.evo_assist.client.compat.evoplus.about.EvoPlusAbout;
+import com.konzy.evo_assist.client.compat.evoplus.boss.BossClanMessages;
+import com.konzy.evo_assist.client.compat.evoplus.boss.BossIcons;
+import com.konzy.evo_assist.client.compat.evoplus.chat.ChatComponents;
+import com.konzy.evo_assist.client.compat.evoplus.fishing.EvoPlusFishingPage;
+import com.konzy.evo_assist.client.compat.evoplus.statistics.ResetDetails;
+import com.konzy.evo_assist.client.compat.evoplus.widgets.PetIcons;
+import com.konzy.evo_assist.client.compat.evoplus.widgets.RuneSetWidget;
 import com.konzy.evo_assist.client.EvoAssistClient;
 import com.konzy.evo_assist.client.config.Config;
 import com.konzy.evo_assist.client.config.ConfigBosses;
@@ -11,13 +19,13 @@ import com.konzy.evo_assist.client.config.ConfigStatistics;
 import com.konzy.evo_assist.client.config.ConfigVisual;
 import com.konzy.evo_assist.client.config.ConfigFishing;
 import com.konzy.evo_assist.client.config.ConfigHunting;
-import com.konzy.evo_assist.client.features.DiamondWorldPackets;
-import com.konzy.evo_assist.client.features.ReminderWarp;
-import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.compat.diamondworld.DiamondWorldPackets;
+import com.konzy.evo_assist.client.features.reminders.ReminderWarp;
+import com.konzy.evo_assist.client.features.statistics.StatisticsScope;
 import com.konzy.evo_assist.client.features.boss.BossDamageHistory;
 import com.konzy.evo_assist.client.features.boss.BossResultQueue;
 import com.konzy.evo_assist.client.features.boss.BossResultQueue.Kind;
-import com.konzy.evo_assist.client.features.DiamondWorldPackets.BossAverage;
+import com.konzy.evo_assist.client.compat.diamondworld.DiamondWorldPackets.BossAverage;
 import com.konzy.evo_assist.client.features.boss.BossHealthMeasurement.Health;
 import com.konzy.evo_assist.client.features.boss.BossHealthMeasurement.Phase;
 import com.konzy.evo_assist.client.features.boss.BossHealthMeasurement.View;
@@ -66,6 +74,7 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
     private static final Pattern GOAL_AMOUNT = Pattern.compile("\\d+(?:[ .,'\\u00a0\\u202f]\\d+)*[KMBTQ]?");
     private static AddonSettings settings;
     private static EvoPlusSettings settingsUi;
+    private static EvoPlusAbout about;
     private static EvoPlusWidget bossKillWidget;
     private static final BossResultQueue bossResults = new BossResultQueue();
     private static boolean widgetMigrationNeedsSave;
@@ -82,6 +91,8 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         registerWidgets(settings, initializeVisibility);
         settingsUi = new EvoPlusSettings(addon);
         settingsUi.register(initializeBossHealth, initializeBossKill, initializeBossDamage);
+        about = new EvoPlusAbout(addon.getUi(), addon.getVersion());
+        about.register(settings);
         if (initializeVisibility || initializeBossHealth || initializeBossKill || initializeBossDamage) {
             settings.save();
             ConfigVisual.widgetsInitializedForEvoPlus = true;
@@ -92,6 +103,15 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
         }
         LoggerFactory.getLogger("EvoAssist").info(
                 "Registered EvoAssist widgets in EvoPlus; initialized disabled visibility: {}", initializeVisibility);
+    }
+
+    public static void tickUpdates(boolean playing) {
+        if (about == null) return;
+        var update = about.tick(playing);
+        if (update != null) {
+            EvoPlusApi.showNotification(notification(tr("evoassist.about.notice", update.number()),
+                    () -> EvoPlusAbout.openLink(update.url())));
+        }
     }
 
     public static void openWidgetSettings() {
@@ -619,7 +639,7 @@ public final class EvoPlusIntegration implements EvoPlusAddon {
                 () -> additionalGoalContent(type));
     }
 
-    static boolean inWorld() {
+    public static boolean inWorld() {
         var client = Minecraft.getInstance();
         return client.player != null && client.level != null;
     }

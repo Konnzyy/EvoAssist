@@ -1,6 +1,6 @@
 package com.konzy.evo_assist.client.features.fishing;
 
-import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.features.statistics.StatisticsScope;
 import com.konzy.evo_assist.client.features.fishing.FishingData.Rarity;
 import com.konzy.evo_assist.client.features.fishing.FishingData.World;
 import java.io.IOException;

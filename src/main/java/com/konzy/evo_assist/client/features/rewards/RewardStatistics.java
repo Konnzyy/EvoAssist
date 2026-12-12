@@ -1,7 +1,7 @@
 package com.konzy.evo_assist.client.features.rewards;
 
-import com.konzy.evo_assist.client.features.DailyStatisticsReset;
-import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.features.statistics.DailyStatisticsReset;
+import com.konzy.evo_assist.client.features.statistics.StatisticsScope;
 import com.konzy.evo_assist.client.features.rewards.DungeonCompletions.Dungeon;
 import java.io.IOException;
 import java.io.InputStream;

@@ -1,6 +1,6 @@
 package com.konzy.evo_assist.client.features.mine.blockPH;
 
-import com.konzy.evo_assist.client.features.DailyStatisticsReset;
+import com.konzy.evo_assist.client.features.statistics.DailyStatisticsReset;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;

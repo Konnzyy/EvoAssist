@@ -6,14 +6,14 @@ import com.konzy.evo_assist.client.config.ConfigFishing;
 import com.konzy.evo_assist.client.config.ConfigMining;
 import com.konzy.evo_assist.client.config.ConfigStatistics;
 import com.konzy.evo_assist.client.config.EvoAssistFiles;
-import com.konzy.evo_assist.client.features.DailyStatisticsReset;
-import com.konzy.evo_assist.client.features.DailyCreditsReminder;
-import com.konzy.evo_assist.client.features.DiamondWorldPackets;
-import com.konzy.evo_assist.client.features.ReminderWarp;
-import com.konzy.evo_assist.client.features.RuneSetStats;
-import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.features.statistics.DailyStatisticsReset;
+import com.konzy.evo_assist.client.features.reminders.DailyCreditsReminder;
+import com.konzy.evo_assist.client.compat.diamondworld.DiamondWorldPackets;
+import com.konzy.evo_assist.client.features.reminders.ReminderWarp;
+import com.konzy.evo_assist.client.features.mine.RuneSetStats;
+import com.konzy.evo_assist.client.features.statistics.StatisticsScope;
 import com.konzy.evo_assist.client.features.boss.BossDamageHistory;
-import com.konzy.evo_assist.client.features.ClanPrayerReminder;
+import com.konzy.evo_assist.client.features.reminders.ClanPrayerReminder;
 import com.konzy.evo_assist.client.features.boss.BossHealthTracker;
 import com.konzy.evo_assist.client.features.boss.BossKillStatistics;
 import com.konzy.evo_assist.client.features.fishing.FishingInventory;
@@ -103,7 +103,7 @@ public final class EvoAssistClient implements ClientModInitializer {
         PendingGradient[] pending = new PendingGradient[1];
         ClientSendMessageEvents.MODIFY_CHAT.register(message -> {
             pending[0] = null;
-            if (com.konzy.evo_assist.client.compat.evoplus.BossClanMessages.isSending()) return message;
+            if (com.konzy.evo_assist.client.compat.evoplus.boss.BossClanMessages.isSending()) return message;
             var server = Minecraft.getInstance().getCurrentServer();
             int start = ConfigChat.gradientStart;
             int end = ConfigChat.gradientEnd;
@@ -180,6 +180,7 @@ public final class EvoAssistClient implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             refreshStatisticsScope();
+            EvoPlusIntegration.tickUpdates(diamondWorld && client.player != null && client.level != null);
             if (diamondWorld) {
                 if (client.player != null) clanPrayer.connect(client.player.getUUID(), statisticsScope);
                 String currentOrigin = client.player != null && client.level != null ? statisticsOriginId : null;

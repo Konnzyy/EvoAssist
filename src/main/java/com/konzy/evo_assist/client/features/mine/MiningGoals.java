@@ -6,8 +6,8 @@ import com.konzy.evo_assist.client.compat.evoplus.EvoPlusIntegration;
 import com.konzy.evo_assist.client.config.ConfigMining;
 import com.konzy.evo_assist.client.features.goals.AdditionalGoals;
 import com.konzy.evo_assist.client.config.EvoAssistFiles;
-import com.konzy.evo_assist.client.features.DailyStatisticsReset;
-import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.features.statistics.DailyStatisticsReset;
+import com.konzy.evo_assist.client.features.statistics.StatisticsScope;
 import com.konzy.evo_assist.client.features.rewards.RewardMessageParser;
 
 import java.io.IOException;

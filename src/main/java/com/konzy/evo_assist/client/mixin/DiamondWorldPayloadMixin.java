@@ -1,6 +1,6 @@
 package com.konzy.evo_assist.client.mixin;
 
-import com.konzy.evo_assist.client.features.DiamondWorldPackets;
+import com.konzy.evo_assist.client.compat.diamondworld.DiamondWorldPackets;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;

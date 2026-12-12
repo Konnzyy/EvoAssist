@@ -205,7 +205,7 @@ tasks.register('checkConfirmedMining', JavaExec) {
 tasks.register('checkGoalEditing', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
-    mainClass = 'com.konzy.evo_assist.client.compat.evoplus.GoalChangesChecks'
+    mainClass = 'com.konzy.evo_assist.client.compat.evoplus.goals.GoalChangesChecks'
 }
 
 tasks.register('checkServerConfirmedBreaks', JavaExec) {
@@ -224,7 +224,7 @@ tasks.register('checkFishing', JavaExec) {
 tasks.register('checkFishingControls', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory }, configurations.compileClasspath)
-    mainClass = 'com.konzy.evo_assist.client.compat.evoplus.FishingControlsChecks'
+    mainClass = 'com.konzy.evo_assist.client.compat.evoplus.fishing.FishingControlsChecks'
 }
 tasks.register('checkMiningIncome', JavaExec) {
     dependsOn compileRewardChecks
@@ -240,7 +240,7 @@ tasks.register('checkMiningTempo', JavaExec) {
 tasks.register('checkFishingDraft', JavaExec) {
     dependsOn compileRewardChecks
     classpath = files(sourceSets.main.output, compileRewardChecks.flatMap { it.destinationDirectory })
-    mainClass = 'com.konzy.evo_assist.client.compat.evoplus.FishingGoalDraftChecks'
+    mainClass = 'com.konzy.evo_assist.client.compat.evoplus.fishing.FishingGoalDraftChecks'
     args layout.buildDirectory.dir('reward-checks').get().asFile.absolutePath
 }
 tasks.register('checkConfigStorage', JavaExec) {

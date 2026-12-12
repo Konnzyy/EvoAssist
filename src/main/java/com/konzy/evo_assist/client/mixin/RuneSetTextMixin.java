@@ -1,6 +1,6 @@
 package com.konzy.evo_assist.client.mixin;
 
-import com.konzy.evo_assist.client.features.RuneSetStats;
+import com.konzy.evo_assist.client.features.mine.RuneSetStats;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.state.gui.GuiTextRenderState;

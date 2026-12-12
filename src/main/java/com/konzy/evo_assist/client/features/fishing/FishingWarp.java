@@ -1,7 +1,7 @@
 package com.konzy.evo_assist.client.features.fishing;
 
 import com.konzy.evo_assist.client.EvoAssistClient;
-import com.konzy.evo_assist.client.features.StatisticsScope;
+import com.konzy.evo_assist.client.features.statistics.StatisticsScope;
 import net.minecraft.client.Minecraft;
 
 public enum FishingWarp {

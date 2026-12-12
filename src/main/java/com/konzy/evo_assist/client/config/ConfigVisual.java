@@ -14,6 +14,8 @@ public final class ConfigVisual {
     public static boolean actionKeysMigrated;
     @ConfigEntry(id = "notificationPopups", translation = "evoassist.ui.notificationPopups.title")
     public static boolean notificationPopups = true;
+    @ConfigEntry(id = "updateReminders", translation = "evoassist.about.reminders")
+    public static boolean updateReminders = true;
     @ConfigEntry(id = "notificationChat", translation = "evoassist.ui.notificationChat.title")
     public static boolean notificationChat = true;
     @ConfigEntry(id = "rouletteReminderChat", translation = "evoassist.ui.rouletteReminder.chat")
